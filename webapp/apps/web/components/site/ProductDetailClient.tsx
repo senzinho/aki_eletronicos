@@ -8,12 +8,12 @@ import { Modal } from '../ui/Modal';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import { buttonStyles } from '../ui/button-styles';
 import { Badge } from '../ui/Badge';
-import { formatPrice, installmentValue } from '../../lib/format';
+import { chargeFor, installmentOptions } from '../../lib/card-fees';
+import { formatPrice } from '../../lib/format';
 import { assetUrl } from '../../lib/asset-url';
 import { buildSingleProductMessage, buildWhatsAppLink } from '../../lib/whatsapp';
 import { analytics } from '../../lib/api';
 import { useCartStore } from '../../lib/cart-store';
-import { STORE_MAX_INSTALLMENTS } from '../../lib/constants';
 import type { Product } from '../../lib/types';
 
 interface ProductDetailClientProps {
@@ -50,8 +50,8 @@ export function ProductDetailClient({ product, whatsappNumber, siteUrl }: Produc
   const [installments, setInstallments] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
 
-  const maxInstallments =
-    product.installmentMax && product.installmentMax > 1 ? product.installmentMax : STORE_MAX_INSTALLMENTS;
+  const installmentChoices = installmentOptions(product.installmentMax);
+  const maxInstallments = installmentChoices.length;
 
   const matchedVariant =
     variants.length > 0
@@ -64,13 +64,14 @@ export function ProductDetailClient({ product, whatsappNumber, siteUrl }: Produc
 
   const unavailable = variants.length > 0 && matchedVariant ? !matchedVariant.isAvailable : false;
 
-  const basePriceFull = matchedVariant?.priceOverride ? Number(matchedVariant.priceOverride) : Number(product.priceTo);
-  const basePricePix = matchedVariant?.priceOverride
+  // The Pix price is the base of every price (a variant's price is its Pix price). Products saved
+  // before that only have `priceTo`, which the shop treats as the Pix price.
+  const unitPricePix = matchedVariant?.priceOverride
     ? Number(matchedVariant.priceOverride)
     : Number(product.pricePix ?? product.priceTo);
-  const unitPrice = condition === 'pix' ? basePricePix : basePriceFull;
-  const totalPrice = unitPrice * quantity;
-  const totalPriceFull = basePriceFull * quantity;
+  const charge = chargeFor(unitPricePix, quantity, condition, installments);
+  const totalPrice = charge.total;
+  const cardAtMax = chargeFor(unitPricePix, quantity, 'parcelado', maxInstallments);
 
   const variantLabel = [selectedColor, selectedStorage].filter(Boolean).join(' · ') || null;
   const productUrl = `${siteUrl}/produto/${product.slug}`;
@@ -84,10 +85,9 @@ export function ProductDetailClient({ product, whatsappNumber, siteUrl }: Produc
       brandName: product.brand?.name,
       variantLabel,
       quantity,
-      unitPrice,
+      unitPricePix,
       condition,
       installments: condition === 'parcelado' ? installments : undefined,
-      installmentInterestFree: product.installmentInterestFree,
       productUrl,
     });
     window.open(buildWhatsAppLink(whatsappNumber, message), '_blank', 'noopener');
@@ -103,12 +103,10 @@ export function ProductDetailClient({ product, whatsappNumber, siteUrl }: Produc
       variantId: matchedVariant?.id ?? null,
       variantLabel,
       quantity,
-      unitPricePix: basePricePix,
-      unitPriceFull: basePriceFull,
+      unitPricePix,
       condition,
       installments: condition === 'parcelado' ? installments : undefined,
       installmentMax: maxInstallments,
-      installmentInterestFree: product.installmentInterestFree,
     });
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 2000);
@@ -195,19 +193,21 @@ export function ProductDetailClient({ product, whatsappNumber, siteUrl }: Produc
             </span>
           )}
           <span className="font-heading text-3xl font-bold text-aki-green-400">{formatPrice(totalPrice)}</span>
-          {quantity > 1 && (
-            <span className="text-xs text-text-muted">{formatPrice(unitPrice)} cada × {quantity} unidades</span>
+          {quantity > 1 && condition === 'pix' && (
+            <span className="text-xs text-text-muted">{formatPrice(unitPricePix)} cada × {quantity} unidades</span>
           )}
           <span className="text-xs text-text-muted">
             {condition === 'pix'
               ? 'à vista no Pix'
-              : installments > 1
-                ? `no cartão, em ${installments}x de ${installmentValue(totalPriceFull, installments)}`
+              : charge.installment !== null && charge.installments > 1
+                ? `no cartão, em ${charge.installments}x de ${formatPrice(charge.installment)}`
                 : 'no cartão, à vista'}
           </span>
           {condition !== 'parcelado' && (
             <span className="text-xs text-text-muted">
-              ou em até {maxInstallments}x no cartão {product.installmentInterestFree === false ? 'com juros' : 'sem juros'}
+              {maxInstallments > 1
+                ? `ou em até ${maxInstallments}x de ${formatPrice(cardAtMax.installment)} no cartão`
+                : `ou ${formatPrice(cardAtMax.total)} à vista no cartão`}
             </span>
           )}
           {product.installmentNote && <span className="text-xs text-text-muted">{product.installmentNote}</span>}
@@ -309,12 +309,16 @@ export function ProductDetailClient({ product, whatsappNumber, siteUrl }: Produc
                 onChange={(e) => setInstallments(Number(e.target.value))}
                 className="w-full rounded-xl border border-border bg-surface-1 px-3.5 py-2.5 text-sm text-text focus-visible:outline-none focus-visible:border-aki-green-500 focus-visible:ring-2 focus-visible:ring-aki-green-500/30"
               >
-                {Array.from({ length: maxInstallments }, (_, i) => i + 1).map((n) => (
-                  <option key={n} value={n}>
-                    {n === 1 ? 'À vista no cartão' : `${n}x de ${installmentValue(totalPriceFull, n)}`}
-                    {n > 1 && (product.installmentInterestFree === false ? ' (com juros)' : ' (sem juros)')}
-                  </option>
-                ))}
+                {installmentChoices.map((n) => {
+                  const option = chargeFor(unitPricePix, quantity, 'parcelado', n);
+                  return (
+                    <option key={n} value={n}>
+                      {n === 1
+                        ? `À vista no cartão · ${formatPrice(option.total)}`
+                        : `${n}x de ${formatPrice(option.installment)} · total ${formatPrice(option.total)}`}
+                    </option>
+                  );
+                })}
               </select>
             </div>
           )}

@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import { AlertTriangle } from 'lucide-react';
 import { Input, Select, Textarea } from '../ui/Field';
 import { buttonStyles } from '../ui/button-styles';
+import { CardPricePreview } from './CardPricePreview';
+import { MAX_CARD_INSTALLMENTS, toCents } from '../../lib/card-fees';
 import { errorMessages } from '../../lib/api-errors';
 import {
   PRODUCT_LIMITS,
@@ -25,6 +28,10 @@ interface ProductFormProps {
   product?: Product;
   onSubmit: (data: Record<string, unknown>) => Promise<void>;
   submitLabel: string;
+  /** Renders the save bar into this element (so it can stay visible outside the form's card). */
+  actionsSlot?: HTMLElement | null;
+  /** While set, saving waits and the button shows this text (e.g. photos still uploading). */
+  busyLabel?: string;
 }
 
 type Field = keyof ProductFormValues;
@@ -47,7 +54,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function ProductForm({ brands, categories, product, onSubmit, submitLabel }: ProductFormProps) {
+export function ProductForm({ brands, categories, product, onSubmit, submitLabel, actionsSlot, busyLabel }: ProductFormProps) {
+  const formId = useId();
   const [values, setValues] = useState<ProductFormValues>(() => toFormValues(product));
   const [savedValues, setSavedValues] = useState(values);
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
@@ -58,6 +66,10 @@ export function ProductForm({ brands, categories, product, onSubmit, submitLabel
 
   const errors = useMemo(() => validateProduct(values), [values]);
   const warnings = useMemo(() => priceWarnings(values), [values]);
+  const pix = parseMoney(values.pricePix);
+  const pixCents = pix !== null && !errors.pricePix ? toCents(pix) : null;
+  const limit = Number(values.installmentMax);
+  const previewInstallments = values.installmentMax.trim() && Number.isInteger(limit) && limit >= 1 && limit <= MAX_CARD_INSTALLMENTS ? limit : MAX_CARD_INSTALLMENTS;
   const dirty = useMemo(() => JSON.stringify(values) !== JSON.stringify(savedValues), [values, savedValues]);
 
   // Don't lose typed changes by closing the tab by accident (edit screen only).
@@ -91,7 +103,7 @@ export function ProductForm({ brands, categories, product, onSubmit, submitLabel
     'aria-invalid': Boolean(errorFor(field)),
   });
 
-  const money = (field: 'priceFrom' | 'priceTo' | 'pricePix') => ({
+  const money = (field: 'priceFrom' | 'pricePix') => ({
     id: field,
     name: field,
     type: 'text',
@@ -111,6 +123,7 @@ export function ProductForm({ brands, categories, product, onSubmit, submitLabel
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (saving || busyLabel) return;
     setSubmitted(true);
     setServerErrors([]);
     const firstInvalid = Object.keys(errors)[0];
@@ -134,8 +147,23 @@ export function ProductForm({ brands, categories, product, onSubmit, submitLabel
 
   const problemCount = Object.keys(errors).length;
 
+  // `form={formId}` keeps the button submitting this form even when the bar is rendered elsewhere.
+  const actions = (
+    <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 border-t border-border bg-surface-2/95 px-1 py-3 backdrop-blur">
+      <button type="submit" form={formId} disabled={saving || Boolean(busyLabel)} className={buttonStyles('primary', 'md')}>
+        {saving ? 'Salvando…' : (busyLabel ?? submitLabel)}
+      </button>
+      {submitted && problemCount > 0 && (
+        <span role="alert" className="text-sm text-danger">
+          Corrija {problemCount === 1 ? '1 campo destacado' : `${problemCount} campos destacados`} para salvar.
+        </span>
+      )}
+      {product && dirty && problemCount === 0 && <span className="text-sm text-warning">Alterações ainda não salvas.</span>}
+    </div>
+  );
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+    <form id={formId} onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
       {serverErrors.length > 0 && (
         <div ref={serverErrorsRef} role="alert" className="flex gap-3 rounded-xl border border-danger/50 bg-danger/10 p-4 text-sm">
           <AlertTriangle size={18} className="mt-0.5 shrink-0 text-danger" />
@@ -171,37 +199,31 @@ export function ProductForm({ brands, categories, product, onSubmit, submitLabel
       </Section>
 
       <Section title="Preços">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Input {...money('priceTo')} label="Preço atual (R$)" required hint={warnings.priceTo} />
-          <Input {...money('priceFrom')} label="Preço anterior (R$)" hint={warnings.priceFrom ?? 'Opcional: mostra como oferta.'} />
-          <Input {...money('pricePix')} label="Preço no Pix (R$)" hint={warnings.pricePix ?? 'Se vazio, usa o preço atual.'} />
-        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            id="installmentMax"
-            name="installmentMax"
-            label="Parcelas (máx.)"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={18}
-            placeholder="18"
-            hint="Se vazio: até 18x."
-            value={values.installmentMax}
-            error={errorFor('installmentMax')}
-            onChange={(e) => set('installmentMax', e.target.value)}
-            onBlur={() => setTouched((t) => ({ ...t, installmentMax: true }))}
+            {...money('pricePix')}
+            label="Preço no Pix (R$)"
+            required
+            hint={warnings.pricePix ?? 'O valor líquido que a loja quer receber. O preço no cartão é calculado a partir dele.'}
           />
-          <label className="flex items-center gap-2 text-sm text-text sm:mt-8">
-            <input
-              type="checkbox"
-              checked={values.installmentInterestFree}
-              onChange={(e) => set('installmentInterestFree', e.target.checked)}
-              className="h-4 w-4 accent-aki-green-500"
-            />
-            Parcelamento sem juros
-          </label>
+          <Input {...money('priceFrom')} label="Preço anterior (R$)" hint={warnings.priceFrom ?? 'Opcional: mostra como oferta.'} />
         </div>
+        <CardPricePreview pixCents={pixCents} maxInstallments={previewInstallments} />
+        <Input
+          id="installmentMax"
+          name="installmentMax"
+          label="Parcelas (máx.)"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={18}
+          placeholder="18"
+          hint="Se vazio: até 18x."
+          value={values.installmentMax}
+          error={errorFor('installmentMax')}
+          onChange={(e) => set('installmentMax', e.target.value)}
+          onBlur={() => setTouched((t) => ({ ...t, installmentMax: true }))}
+        />
         <div className="flex flex-col gap-1">
           <Input {...text('installmentNote')} label="Observação do parcelamento" />
           <Counter value={values.installmentNote} max={PRODUCT_LIMITS.installmentNote} />
@@ -272,17 +294,8 @@ export function ProductForm({ brands, categories, product, onSubmit, submitLabel
         </div>
       </Section>
 
-      <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 border-t border-border bg-surface-2/95 px-1 py-3 backdrop-blur">
-        <button type="submit" disabled={saving} className={buttonStyles('primary', 'md')}>
-          {saving ? 'Salvando…' : submitLabel}
-        </button>
-        {submitted && problemCount > 0 && (
-          <span role="alert" className="text-sm text-danger">
-            Corrija {problemCount === 1 ? '1 campo destacado' : `${problemCount} campos destacados`} para salvar.
-          </span>
-        )}
-        {product && dirty && problemCount === 0 && <span className="text-sm text-warning">Alterações ainda não salvas.</span>}
-      </div>
+      {/* A slot that isn't mounted yet (null) renders nothing for one frame; undefined means inline. */}
+      {actionsSlot === undefined ? actions : actionsSlot && createPortal(actions, actionsSlot)}
     </form>
   );
 }

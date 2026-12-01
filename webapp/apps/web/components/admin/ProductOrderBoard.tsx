@@ -161,7 +161,7 @@ function Row(props: ItemProps) {
           <Meta product={product} />
         </p>
       </div>
-      <span className="shrink-0 text-sm tabular-nums text-text">{formatPrice(product.priceTo)}</span>
+      <span className="shrink-0 text-sm tabular-nums text-text">{formatPrice(product.pricePix ?? product.priceTo)}</span>
       <div className="flex shrink-0 gap-1.5">
         {product.isFeatured && <Badge tone="green">Destaque</Badge>}
         <Badge tone={product.status === 'published' ? 'green' : 'neutral'}>{product.status === 'published' ? 'Publicado' : 'Rascunho'}</Badge>
@@ -200,7 +200,7 @@ function Tile(props: ItemProps) {
       </button>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="line-clamp-2 text-sm font-medium text-text">{product.name}</p>
-        <p className="text-sm font-bold text-aki-green-400">{formatPrice(product.priceTo)}</p>
+        <p className="text-sm font-bold text-aki-green-400">{formatPrice(product.pricePix ?? product.priceTo)}</p>
         <div className="mt-auto pt-2">
           <Actions {...props} />
         </div>

@@ -13,6 +13,7 @@ import type {
   SiteSettings,
   SocialLink,
   Testimonial,
+  TrafficSummary,
 } from './types';
 
 function baseUrl(): string {
@@ -297,4 +298,5 @@ export const analytics = {
     apiFetch<{ ok: boolean }>('/analytics/track', { method: 'POST', body: JSON.stringify(data) }).catch(() => {
       // analytics failures should never break the UI
     }),
+  summary: (days: number) => apiFetch<TrafficSummary>(`/analytics/summary?days=${days}`, { revalidate: false, auth: true }),
 };

@@ -143,3 +143,26 @@ export interface AdminInfo {
   name: string;
   email?: string;
 }
+
+/** Visit statistics for the admin dashboard (GET /analytics/summary). */
+export interface TrafficPage {
+  path: string;
+  label: string;
+  views: number;
+  /** same page in the period before */
+  previous: number;
+}
+
+export interface TrafficSummary {
+  days: number;
+  from: string;
+  to: string;
+  total: number;
+  previousTotal: number;
+  whatsapp: number;
+  previousWhatsapp: number;
+  daily: { date: string; views: number }[];
+  pages: TrafficPage[];
+  /** first day with a recorded visit, null before any */
+  trackingSince: string | null;
+}

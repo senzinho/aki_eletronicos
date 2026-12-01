@@ -18,6 +18,8 @@ interface ProductPhotosProps {
   product: Product;
   onChange: () => Promise<void> | void;
   notify: (text: string, options?: { tone?: 'success' | 'error' }) => void;
+  /** true while a batch of photos is being sent */
+  onUploadingChange?: (uploading: boolean) => void;
 }
 
 function Photo({ path, alt, sizes }: { path: string; alt: string; sizes: string }) {
@@ -59,7 +61,7 @@ function SortablePhoto({ image, position, onCover, onRemove }: { image: ProductI
   );
 }
 
-export function ProductPhotos({ product, onChange, notify }: ProductPhotosProps) {
+export function ProductPhotos({ product, onChange, notify, onUploadingChange }: ProductPhotosProps) {
   const [gallery, setGallery] = useState(product.images);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -107,6 +109,7 @@ export function ProductPhotos({ product, onChange, notify }: ProductPhotosProps)
     if (!files.length || progress) return;
     setErrors([]);
     setProgress({ done: 0, total: files.length });
+    onUploadingChange?.(true);
     const problems: string[] = [];
     let needsCover = !product.mainImage;
     let sent = 0;
@@ -127,6 +130,7 @@ export function ProductPhotos({ product, onChange, notify }: ProductPhotosProps)
     }
     await onChange();
     setProgress(null);
+    onUploadingChange?.(false);
     setErrors(problems);
     if (sent) notify(sent === 1 ? 'Foto enviada.' : `${sent} fotos enviadas.`);
   }

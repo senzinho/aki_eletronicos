@@ -396,3 +396,16 @@ dialog::backdrop {
     scroll-behavior: auto !important;
   }
 }
+
+/* Admin charts (components/admin/traffic). Greens checked with the dataviz validator on bg-surface-1. */
+.viz-root {
+  --viz-series: #22b24b;
+  --viz-grid: #1d2a21;
+  --viz-up: #53c556;
+}
+
+:root[data-theme='light'] .viz-root {
+  --viz-series: #16923f;
+  --viz-grid: #e3ece6;
+  --viz-up: #006c10;
+}

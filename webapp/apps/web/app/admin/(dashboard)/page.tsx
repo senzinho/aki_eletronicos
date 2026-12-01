@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Card } from '../../../components/ui/Card';
 import { PageHeader } from '../../../components/admin/PageHeader';
+import { TrafficPanel } from '../../../components/admin/traffic/TrafficPanel';
 import { brands, categories, products, serviceRequests } from '../../../lib/api';
 
 export default async function AdminDashboardPage() {
@@ -22,7 +23,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <div>
-      <PageHeader title="Visão geral" description="Resumo rápido do catálogo e das solicitações recebidas." />
+      <PageHeader title="Visão geral" description="Resumo do catálogo, das solicitações e dos acessos ao site." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((c) => (
           <Link key={c.label} href={c.href}>
@@ -33,6 +34,8 @@ export default async function AdminDashboardPage() {
           </Link>
         ))}
       </div>
+
+      <TrafficPanel />
     </div>
   );
 }

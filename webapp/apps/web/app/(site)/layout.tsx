@@ -3,6 +3,7 @@ import { PromoBar } from '../../components/site/PromoBar';
 import { SiteHeader } from '../../components/site/SiteHeader';
 import { SiteFooter } from '../../components/site/SiteFooter';
 import { WhatsAppFloating } from '../../components/site/WhatsAppFloating';
+import { PageViewTracker } from '../../components/site/PageViewTracker';
 import { CustomBodyScripts, GtmNoscript, ThirdPartyScripts } from '../../components/site/ThirdPartyScripts';
 import { settings } from '../../lib/api';
 import { assetUrl } from '../../lib/asset-url';
@@ -40,6 +41,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       <main className="flex-1">{children}</main>
       <SiteFooter />
       <WhatsAppFloating />
+      <PageViewTracker />
       <script
         type="application/ld+json"
         // eslint-disable-next-line react/no-danger

@@ -1,4 +1,5 @@
 import {
+  cardPriceFromPix,
   charCount,
   formatMoneyInput,
   parseMoney,
@@ -12,7 +13,7 @@ import {
 const filled = (over: Partial<ProductFormValues> = {}): ProductFormValues => ({
   ...toFormValues(),
   name: 'Relógio Xiaomi',
-  priceTo: '299,90',
+  pricePix: '299,90',
   ...over,
 });
 
@@ -40,7 +41,7 @@ describe('parseMoney (formato brasileiro)', () => {
 });
 
 describe('validateProduct', () => {
-  it('accepts the minimum: name and price', () => {
+  it('accepts the minimum: name and Pix price', () => {
     expect(validateProduct(filled())).toEqual({});
   });
 
@@ -56,13 +57,19 @@ describe('validateProduct', () => {
     });
   });
 
-  it('requires a name and a price, and checks money and installments', () => {
-    expect(validateProduct(filled({ name: '  ', priceTo: '', pricePix: 'abc', installmentMax: '24' }))).toEqual({
+  it('requires a name and the Pix price, and checks money and installments', () => {
+    expect(validateProduct(filled({ name: '  ', pricePix: '', priceFrom: 'abc', installmentMax: '24' }))).toEqual({
       name: 'Dê um nome ao produto.',
-      priceTo: 'Informe o preço atual.',
-      pricePix: 'Valor inválido. Ex.: 1.599,90',
+      pricePix: 'Informe o preço no Pix.',
+      priceFrom: 'Valor inválido. Ex.: 1.599,90',
       installmentMax: 'Use um número de 1 a 18.',
     });
+    expect(validateProduct(filled({ pricePix: 'abc' })).pricePix).toBe('Valor inválido. Ex.: 1.599,90');
+  });
+
+  it('refuses a Pix price whose card price would pass the database limit', () => {
+    expect(validateProduct(filled({ pricePix: '96.000.000,00' }))).toEqual({});
+    expect(validateProduct(filled({ pricePix: '97.000.000,00' })).pricePix).toMatch(/Valor alto demais/);
   });
 
   it('counts an emoji as one character, like the API', () => {
@@ -73,9 +80,33 @@ describe('validateProduct', () => {
 describe('priceWarnings', () => {
   it('flags offers that are not offers', () => {
     expect(priceWarnings(filled({ priceFrom: '100,00', pricePix: '400' }))).toEqual({
-      priceFrom: 'O preço anterior deveria ser maior que o atual.',
-      pricePix: 'O preço no Pix está maior que o preço atual.',
+      priceFrom: 'O preço anterior deveria ser maior que o preço no Pix.',
     });
+  });
+
+  it('flags a free product', () => {
+    expect(priceWarnings(filled({ pricePix: '0' }))).toEqual({ pricePix: 'Atenção: o produto vai aparecer por R$ 0,00.' });
+  });
+
+  it('is quiet when the prices make sense', () => {
+    expect(priceWarnings(filled({ priceFrom: '399,90' }))).toEqual({});
+  });
+});
+
+describe('cardPriceFromPix (o que fica salvo como preço atual)', () => {
+  it('é o Pix mais a taxa do crédito à vista (3,69%), arredondado para cima', () => {
+    expect(cardPriceFromPix(299.9)).toBe(311.4);
+    expect(cardPriceFromPix(1599.99)).toBe(1661.3);
+    expect(cardPriceFromPix(963.1)).toBe(1000);
+  });
+});
+
+describe('toFormValues', () => {
+  const stored = { pricePix: null, priceTo: '22.00' } as unknown as Parameters<typeof toFormValues>[0];
+
+  it('cadastros antigos sem preço no Pix usam o preço antigo como base, como o site já faz', () => {
+    expect(toFormValues(stored).pricePix).toBe('22,00');
+    expect(toFormValues({ ...stored, pricePix: '19.00' } as never).pricePix).toBe('19,00');
   });
 });
 
@@ -84,8 +115,8 @@ describe('toPayload', () => {
     const payload = JSON.parse(JSON.stringify(toPayload(filled({ priceFrom: '' }), 'create')));
     expect(payload).toEqual({
       name: 'Relógio Xiaomi',
-      priceTo: 299.9,
-      installmentInterestFree: true,
+      pricePix: 299.9,
+      priceTo: 311.4,
       isFeatured: false,
       status: 'published',
     });
@@ -98,10 +129,11 @@ describe('toPayload', () => {
   });
 
   it('converts ids and Brazilian prices', () => {
-    expect(toPayload(filled({ brandId: '2', categoryId: '7', priceTo: '1.599,99', installmentMax: '12' }), 'create')).toMatchObject({
+    expect(toPayload(filled({ brandId: '2', categoryId: '7', pricePix: '1.599,99', installmentMax: '12' }), 'create')).toMatchObject({
       brandId: 2,
       categoryId: 7,
-      priceTo: 1599.99,
+      pricePix: 1599.99,
+      priceTo: 1661.3,
       installmentMax: 12,
     });
   });

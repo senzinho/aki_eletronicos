@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { chargeFor, type Charge } from './card-fees';
 
 export type PaymentCondition = 'pix' | 'parcelado';
 
@@ -13,20 +14,20 @@ export interface CartItem {
   variantId?: number | null;
   variantLabel?: string | null;
   quantity: number;
+  /** The Pix (net) price of one unit. Card prices are calculated from it, never stored. */
   unitPricePix: number;
-  unitPriceFull: number;
   condition: PaymentCondition;
   installments?: number | null;
   installmentMax?: number | null;
-  installmentInterestFree?: boolean;
 }
 
 function itemKey(productId: number, variantId?: number | null): string {
   return `${productId}:${variantId ?? 'base'}`;
 }
 
-function unitPrice(item: CartItem): number {
-  return item.condition === 'pix' ? item.unitPricePix : item.unitPriceFull;
+/** What the line costs and, on the card, how it is split. */
+export function cartItemCharge(item: CartItem): Charge {
+  return chargeFor(item.unitPricePix, item.quantity, item.condition, item.installments);
 }
 
 interface CartState {
@@ -85,7 +86,7 @@ export const useCartStore = create<CartState>()(
 
       totalItems: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
 
-      totalValue: () => get().items.reduce((sum, i) => sum + unitPrice(i) * i.quantity, 0),
+      totalValue: () => get().items.reduce((sum, i) => sum + cartItemCharge(i).total, 0),
     }),
     {
       name: 'aki-cart',
@@ -95,10 +96,6 @@ export const useCartStore = create<CartState>()(
   ),
 );
 
-export function cartItemUnitPrice(item: CartItem): number {
-  return unitPrice(item);
-}
-
 export function cartItemLineTotal(item: CartItem): number {
-  return unitPrice(item) * item.quantity;
+  return cartItemCharge(item).total;
 }

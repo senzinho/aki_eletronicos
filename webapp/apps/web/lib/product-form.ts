@@ -1,3 +1,4 @@
+import { cardQuote, fromCents, toCents } from './card-fees';
 import type { Product } from './types';
 
 /** Mirrors apps/api/src/products/product-limits.ts (the database column sizes). */
@@ -20,10 +21,9 @@ export interface ProductFormValues {
   brandId: string;
   categoryId: string;
   priceFrom: string;
-  priceTo: string;
+  /** What the shop wants to receive (net). Every card price is calculated from it. */
   pricePix: string;
   installmentMax: string;
-  installmentInterestFree: boolean;
   installmentNote: string;
   badge: string;
   isFeatured: boolean;
@@ -68,10 +68,9 @@ export function toFormValues(product?: Product): ProductFormValues {
     brandId: product?.brandId ? String(product.brandId) : '',
     categoryId: product?.categoryId ? String(product.categoryId) : '',
     priceFrom: formatMoneyInput(product?.priceFrom),
-    priceTo: formatMoneyInput(product?.priceTo),
-    pricePix: formatMoneyInput(product?.pricePix),
+    // Products saved before the Pix-first pricing may only have the old price: the site treats it as the Pix price.
+    pricePix: formatMoneyInput(product?.pricePix ?? product?.priceTo),
     installmentMax: product?.installmentMax ? String(product.installmentMax) : '',
-    installmentInterestFree: product?.installmentInterestFree ?? true,
     installmentNote: product?.installmentNote ?? '',
     badge: product?.badge ?? '',
     isFeatured: product?.isFeatured ?? false,
@@ -93,11 +92,11 @@ export function validateProduct(v: ProductFormValues): ProductFieldErrors {
   }
 
   const invalidMoney = 'Valor inválido. Ex.: 1.599,90';
-  const priceTo = parseMoney(v.priceTo);
-  if (priceTo === null) errors.priceTo = 'Informe o preço atual.';
-  else if (Number.isNaN(priceTo)) errors.priceTo = invalidMoney;
+  const pix = parseMoney(v.pricePix);
+  if (pix === null) errors.pricePix = 'Informe o preço no Pix.';
+  else if (Number.isNaN(pix)) errors.pricePix = invalidMoney;
+  else if (cardPriceFromPix(pix) > MAX_PRICE) errors.pricePix = 'Valor alto demais: com a taxa do cartão passa de R$ 99.999.999,99.';
   if (Number.isNaN(parseMoney(v.priceFrom))) errors.priceFrom = invalidMoney;
-  if (Number.isNaN(parseMoney(v.pricePix))) errors.pricePix = invalidMoney;
 
   if (v.installmentMax.trim()) {
     const n = Number(v.installmentMax);
@@ -107,15 +106,18 @@ export function validateProduct(v: ProductFormValues): ProductFieldErrors {
   return errors;
 }
 
+/** The credit-in-one-payment price for a Pix (net) price: what `priceTo` stores. */
+export function cardPriceFromPix(pix: number): number {
+  return fromCents(cardQuote(toCents(pix), 1)!.totalCents);
+}
+
 /** Non-blocking hints about prices that look wrong. */
-export function priceWarnings(v: ProductFormValues): Partial<Record<'priceFrom' | 'pricePix' | 'priceTo', string>> {
-  const to = parseMoney(v.priceTo);
+export function priceWarnings(v: ProductFormValues): Partial<Record<'priceFrom' | 'pricePix', string>> {
   const from = parseMoney(v.priceFrom);
   const pix = parseMoney(v.pricePix);
-  const warnings: Partial<Record<'priceFrom' | 'pricePix' | 'priceTo', string>> = {};
-  if (to === 0) warnings.priceTo = 'Atenção: o produto vai aparecer por R$ 0,00.';
-  if (to && from && from <= to) warnings.priceFrom = 'O preço anterior deveria ser maior que o atual.';
-  if (to && pix && pix > to) warnings.pricePix = 'O preço no Pix está maior que o preço atual.';
+  const warnings: Partial<Record<'priceFrom' | 'pricePix', string>> = {};
+  if (pix === 0) warnings.pricePix = 'Atenção: o produto vai aparecer por R$ 0,00.';
+  if (pix && from && from <= pix) warnings.priceFrom = 'O preço anterior deveria ser maior que o preço no Pix.';
   return warnings;
 }
 
@@ -126,6 +128,7 @@ export function priceWarnings(v: ProductFormValues): Partial<Record<'priceFrom' 
  */
 export function toPayload(v: ProductFormValues, mode: 'create' | 'update'): Record<string, unknown> {
   const empty = mode === 'update' ? null : undefined;
+  const pix = parseMoney(v.pricePix) as number;
   const text = (s: string) => (s.trim() === '' ? empty : s.trim());
   const id = (s: string) => (s ? Number(s) : empty);
 
@@ -136,10 +139,11 @@ export function toPayload(v: ProductFormValues, mode: 'create' | 'update'): Reco
     brandId: id(v.brandId),
     categoryId: id(v.categoryId),
     priceFrom: parseMoney(v.priceFrom) ?? empty,
-    priceTo: parseMoney(v.priceTo),
-    pricePix: parseMoney(v.pricePix) ?? empty,
+    // The Pix price is the source; `priceTo` keeps the card price in one payment (Pix + fee) so
+    // sorting and filtering by price keep working. The other card prices are calculated when shown.
+    priceTo: cardPriceFromPix(pix),
+    pricePix: pix,
     installmentMax: v.installmentMax.trim() ? Number(v.installmentMax) : empty,
-    installmentInterestFree: v.installmentInterestFree,
     installmentNote: text(v.installmentNote),
     badge: text(v.badge),
     isFeatured: v.isFeatured,

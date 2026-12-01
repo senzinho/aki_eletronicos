@@ -21,15 +21,26 @@ export default function ProdutosAdminPage() {
         (list) => {
           setItems(list);
           setError('');
+          return list;
         },
-        (err) => setError(errorMessages(err)[0]),
+        (err) => {
+          setError(errorMessages(err)[0]);
+          return undefined;
+        },
       ),
     [],
   );
 
   useEffect(() => {
-    load();
-  }, [load]);
+    load().then((list) => {
+      // Coming back from the edit screen: confirm once, then clean the address bar.
+      const savedId = Number(new URLSearchParams(window.location.search).get('salvo'));
+      if (!list || !savedId) return;
+      window.history.replaceState(null, '', window.location.pathname);
+      const saved = list.find((p) => p.id === savedId);
+      show(saved ? `“${saved.name}” salvo.` : 'Produto salvo.');
+    });
+  }, [load, show]);
 
   return (
     <div>
@@ -52,7 +63,7 @@ export default function ProdutosAdminPage() {
         </p>
       )}
 
-      {items ? <ProductOrderBoard products={items} onReload={load} notify={show} /> : !error && <p className="text-sm text-text-muted">Carregando…</p>}
+      {items ? <ProductOrderBoard products={items} onReload={async () => { await load(); }} notify={show} /> : !error && <p className="text-sm text-text-muted">Carregando…</p>}
       {toast}
     </div>
   );

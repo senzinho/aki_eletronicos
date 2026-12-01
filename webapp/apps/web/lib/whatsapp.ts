@@ -1,14 +1,15 @@
-import { formatPrice, installmentValue } from './format';
+import { chargeFor, type Charge } from './card-fees';
+import { formatPrice } from './format';
 
 export interface WhatsAppMessageItem {
   name: string;
   brandName?: string | null;
   variantLabel?: string | null;
   quantity: number;
-  unitPrice: number;
+  /** The Pix (net) price of one unit; the card price is calculated from it. */
+  unitPricePix: number;
   condition: 'pix' | 'parcelado';
   installments?: number | null;
-  installmentInterestFree?: boolean;
   productUrl: string;
 }
 
@@ -17,18 +18,20 @@ export function buildWhatsAppLink(phoneDigitsOnly: string, message: string): str
   return `https://api.whatsapp.com/send/?phone=${number}&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`;
 }
 
-function formatCondition(item: WhatsAppMessageItem): string {
+function chargeOf(item: WhatsAppMessageItem): Charge {
+  return chargeFor(item.unitPricePix, item.quantity, item.condition, item.installments);
+}
+
+function formatCondition(item: WhatsAppMessageItem, charge: Charge): string {
   if (item.condition === 'pix') return 'À vista no Pix';
-  if (item.installments && item.installments > 1) {
-    const parcela = installmentValue(item.unitPrice, item.installments);
-    const juros = item.installmentInterestFree === false ? 'com juros' : 'sem juros';
-    return `Cartão, parcelado em ${item.installments}x de ${parcela} (${juros})`;
+  if (charge.installment !== null && charge.installments > 1) {
+    return `Cartão, parcelado em ${charge.installments}x de ${formatPrice(charge.installment)}`;
   }
   return 'Cartão, à vista';
 }
 
 export function buildSingleProductMessage(item: WhatsAppMessageItem): string {
-  const total = item.unitPrice * item.quantity;
+  const charge = chargeOf(item);
   const lines = [
     'Olá! Vim pelo site da Aki Eletrônicos e gostaria de consultar a disponibilidade deste produto.',
     '',
@@ -36,11 +39,12 @@ export function buildSingleProductMessage(item: WhatsAppMessageItem): string {
   ];
   if (item.brandName) lines.push(`Marca: ${item.brandName}`);
   if (item.variantLabel) lines.push(`Variante: ${item.variantLabel}`);
+  lines.push(`Quantidade: ${item.quantity}`);
+  // On the card the fee is charged on the whole sale, so a per-unit price would not add up to the total.
+  if (item.condition === 'pix') lines.push(`Preço unitário: ${formatPrice(item.unitPricePix)}`);
   lines.push(
-    `Quantidade: ${item.quantity}`,
-    `Preço unitário: ${formatPrice(item.unitPrice)}`,
-    `*Total: ${formatPrice(total)}*`,
-    `Pagamento escolhido: ${formatCondition(item)}`,
+    `*Total: ${formatPrice(charge.total)}*`,
+    `Pagamento escolhido: ${formatCondition(item, charge)}`,
     '',
     `Link do produto: ${item.productUrl}`,
     '',
@@ -57,13 +61,13 @@ export function buildCartMessage(items: WhatsAppMessageItem[]): string {
 
   let grandTotal = 0;
   items.forEach((item, index) => {
-    const total = item.unitPrice * item.quantity;
-    grandTotal += total;
+    const charge = chargeOf(item);
+    grandTotal += charge.total;
     lines.push(`*${index + 1}) ${item.name}${item.variantLabel ? ` — ${item.variantLabel}` : ''}*`);
     lines.push(`   Quantidade: ${item.quantity}`);
-    lines.push(`   Preço unitário: ${formatPrice(item.unitPrice)}`);
-    lines.push(`   Total: ${formatPrice(total)}`);
-    lines.push(`   Pagamento: ${formatCondition(item)}`);
+    if (item.condition === 'pix') lines.push(`   Preço unitário: ${formatPrice(item.unitPricePix)}`);
+    lines.push(`   Total: ${formatPrice(charge.total)}`);
+    lines.push(`   Pagamento: ${formatCondition(item, charge)}`);
     lines.push(`   Link: ${item.productUrl}`);
     lines.push('');
   });

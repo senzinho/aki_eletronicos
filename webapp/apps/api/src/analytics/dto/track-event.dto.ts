@@ -1,4 +1,4 @@
-import { IsEnum, IsInt, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 export enum AnalyticsEventTypeDto {
   page_view = 'page_view',
@@ -19,8 +19,10 @@ export class TrackEventDto {
   @IsInt()
   bannerId?: number;
 
+  /** Path only (no query string or #), so no personal data from URLs is stored. */
   @IsOptional()
   @IsString()
   @MaxLength(255)
+  @Matches(/^\/[^?#\s]*$/)
   page?: string;
 }

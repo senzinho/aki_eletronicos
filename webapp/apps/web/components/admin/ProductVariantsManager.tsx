@@ -64,7 +64,7 @@ export function ProductVariantsManager({ productId, variants, onChange }: Produc
             <li key={v.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-1 px-4 py-2.5 text-sm">
               <span>
                 {[v.color, v.storage].filter(Boolean).join(' · ') || 'Variante'}
-                {v.priceOverride && <span className="text-text-muted"> — {formatPrice(v.priceOverride)}</span>}
+                {v.priceOverride && <span className="text-text-muted"> — {formatPrice(v.priceOverride)} no Pix</span>}
               </span>
               <div className="flex items-center gap-3">
                 <button
@@ -93,7 +93,7 @@ export function ProductVariantsManager({ productId, variants, onChange }: Produc
             <input name="storage" maxLength={PRODUCT_LIMITS.variant} placeholder="128GB" className={inputClass} />
           </label>
           <label className="flex flex-col gap-1 text-xs text-text-muted">
-            Preço (opcional)
+            Preço no Pix (opcional)
             <input name="priceOverride" inputMode="decimal" placeholder="0,00" className={inputClass} />
           </label>
           <div className="flex gap-2">

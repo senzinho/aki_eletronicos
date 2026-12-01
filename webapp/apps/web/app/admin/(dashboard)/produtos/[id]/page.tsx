@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { CheckCircle2, ExternalLink } from 'lucide-react';
 import { PageHeader } from '../../../../../components/admin/PageHeader';
 import { ProductPhotos } from '../../../../../components/admin/ProductPhotos';
@@ -16,7 +16,10 @@ import type { Brand, Category, Product } from '../../../../../lib/types';
 
 export default function EditarProdutoPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const id = Number(params.id);
+  const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [brandList, setBrandList] = useState<Brand[]>([]);
@@ -80,13 +83,13 @@ export default function EditarProdutoPage() {
       {justCreated && (
         <p className="flex items-center gap-2 rounded-xl border border-aki-green-500/40 bg-aki-green-500/10 px-4 py-3 text-sm text-text">
           <CheckCircle2 size={18} className="shrink-0 text-aki-green-400" />
-          Produto criado! Passo 2 de 2: adicione as fotos abaixo.
+          Produto criado! Passo 2 de 2: adicione as fotos e clique em “Salvar e voltar para a lista”.
         </p>
       )}
 
       <Card className="p-6">
         <h2 className="mb-4 font-heading text-base font-semibold">Fotos</h2>
-        <ProductPhotos product={product} onChange={load} notify={show} />
+        <ProductPhotos product={product} onChange={load} notify={show} onUploadingChange={setUploading} />
       </Card>
 
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_340px]">
@@ -96,11 +99,13 @@ export default function EditarProdutoPage() {
             brands={brandList}
             categories={categoryList}
             product={product}
-            submitLabel="Salvar alterações"
+            submitLabel="Salvar e voltar para a lista"
+            actionsSlot={actionsSlot}
+            busyLabel={uploading ? 'Enviando fotos…' : undefined}
             onSubmit={async (data) => {
               await products.update(id, data);
-              await load();
-              show('Alterações salvas.');
+              // The list confirms with a message (it reads this parameter once).
+              router.push(`/admin/produtos?salvo=${id}`);
             }}
           />
         </Card>
@@ -111,6 +116,9 @@ export default function EditarProdutoPage() {
           <ProductVariantsManager productId={id} variants={product.variants ?? []} onChange={load} />
         </Card>
       </div>
+
+      {/* The form's save bar lands here, so it stays on screen while working on photos too. */}
+      <div ref={setActionsSlot} className="sticky bottom-0 z-30" />
       {toast}
     </div>
   );

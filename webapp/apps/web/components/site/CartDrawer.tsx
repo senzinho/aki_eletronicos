@@ -7,12 +7,12 @@ import clsx from 'clsx';
 import { Drawer } from '../ui/Drawer';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import { buttonStyles } from '../ui/button-styles';
-import { cartItemLineTotal, cartItemUnitPrice, useCartStore } from '../../lib/cart-store';
-import { formatPrice, installmentValue } from '../../lib/format';
+import { cartItemLineTotal, useCartStore } from '../../lib/cart-store';
+import { chargeFor, installmentOptions } from '../../lib/card-fees';
+import { formatPrice } from '../../lib/format';
 import { assetUrl } from '../../lib/asset-url';
 import { buildCartMessage, buildWhatsAppLink } from '../../lib/whatsapp';
 import { analytics } from '../../lib/api';
-import { STORE_MAX_INSTALLMENTS } from '../../lib/constants';
 
 interface CartDrawerProps {
   open: boolean;
@@ -37,10 +37,9 @@ export function CartDrawer({ open, onClose, whatsappNumber }: CartDrawerProps) {
         brandName: i.brandName,
         variantLabel: i.variantLabel,
         quantity: i.quantity,
-        unitPrice: cartItemUnitPrice(i),
+        unitPricePix: i.unitPricePix,
         condition: i.condition,
         installments: i.installments,
-        installmentInterestFree: i.installmentInterestFree,
         productUrl: `${siteUrl}/produto/${i.slug}`,
       })),
     );
@@ -186,11 +185,16 @@ export function CartDrawer({ open, onClose, whatsappNumber }: CartDrawerProps) {
                         aria-label={`Parcelas para ${item.name}`}
                         className="w-full rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-text"
                       >
-                        {Array.from({ length: item.installmentMax || STORE_MAX_INSTALLMENTS }, (_, i) => i + 1).map((n) => (
-                          <option key={n} value={n}>
-                            {n === 1 ? 'À vista no cartão' : `${n}x de ${installmentValue(item.unitPriceFull, n)}`}
-                          </option>
-                        ))}
+                        {installmentOptions(item.installmentMax).map((n) => {
+                          const option = chargeFor(item.unitPricePix, item.quantity, 'parcelado', n);
+                          return (
+                            <option key={n} value={n}>
+                              {n === 1
+                                ? `À vista no cartão · ${formatPrice(option.total)}`
+                                : `${n}x de ${formatPrice(option.installment)} · total ${formatPrice(option.total)}`}
+                            </option>
+                          );
+                        })}
                       </select>
                     </div>
                   )}
