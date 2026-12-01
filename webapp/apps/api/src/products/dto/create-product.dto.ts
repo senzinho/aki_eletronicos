@@ -6,63 +6,71 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
+import { MAX_PRICE, PRODUCT_LIMITS, maxLengthMessage } from '../product-limits.js';
 
 export enum ProductStatusDto {
   draft = 'draft',
   published = 'published',
 }
 
+const price = (field: string) => ({ message: `${field}: informe um valor válido.` });
+
 export class CreateProductDto {
-  @IsString()
-  @MinLength(1)
-  @MaxLength(160)
+  @IsString({ message: 'Nome: campo obrigatório.' })
+  @MinLength(1, { message: 'Nome: campo obrigatório.' })
+  @MaxLength(PRODUCT_LIMITS.name, { message: maxLengthMessage('Nome', PRODUCT_LIMITS.name) })
   name!: string;
 
   @IsOptional()
   @IsString()
-  @MaxLength(200)
-  subtitle?: string;
+  @MaxLength(PRODUCT_LIMITS.subtitle, { message: maxLengthMessage('Subtítulo', PRODUCT_LIMITS.subtitle) })
+  subtitle?: string | null;
 
   @IsOptional()
   @IsString()
-  description?: string;
+  description?: string | null;
 
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  brandId?: number;
+  @IsInt({ message: 'Marca inválida.' })
+  brandId?: number | null;
 
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  categoryId?: number;
+  @IsInt({ message: 'Categoria inválida.' })
+  categoryId?: number | null;
 
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
-  @Min(0)
-  priceFrom?: number;
+  @IsNumber({ maxDecimalPlaces: 2 }, price('Preço anterior'))
+  @Min(0, price('Preço anterior'))
+  @Max(MAX_PRICE, price('Preço anterior'))
+  priceFrom?: number | null;
 
   @Type(() => Number)
-  @IsNumber()
-  @Min(0)
+  @IsNumber({ maxDecimalPlaces: 2 }, price('Preço atual'))
+  @Min(0, price('Preço atual'))
+  @Max(MAX_PRICE, price('Preço atual'))
   priceTo!: number;
 
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
-  @Min(0)
-  pricePix?: number;
+  @IsNumber({ maxDecimalPlaces: 2 }, price('Preço no Pix'))
+  @Min(0, price('Preço no Pix'))
+  @Max(MAX_PRICE, price('Preço no Pix'))
+  pricePix?: number | null;
 
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  installmentMax?: number;
+  @IsInt({ message: 'Parcelas: informe um número inteiro.' })
+  @Min(1, { message: 'Parcelas: o mínimo é 1.' })
+  @Max(18, { message: 'Parcelas: o máximo é 18.' })
+  installmentMax?: number | null;
 
   @IsOptional()
   @IsBoolean()
@@ -70,22 +78,28 @@ export class CreateProductDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(160)
-  installmentNote?: string;
+  @MaxLength(PRODUCT_LIMITS.installmentNote, {
+    message: maxLengthMessage('Observação do parcelamento', PRODUCT_LIMITS.installmentNote),
+  })
+  installmentNote?: string | null;
 
   @IsOptional()
   @IsString()
-  @MaxLength(40)
-  badge?: string;
+  @MaxLength(PRODUCT_LIMITS.badge, { message: maxLengthMessage('Selo', PRODUCT_LIMITS.badge) })
+  badge?: string | null;
 
   @IsOptional()
   @IsBoolean()
   isFeatured?: boolean;
 
   @IsOptional()
-  @IsEnum(ProductStatusDto)
+  @IsEnum(ProductStatusDto, { message: 'Status inválido.' })
   status?: ProductStatusDto;
 
+  /**
+   * Accepted so older admin tabs don't get a 400, but ignored: the order is
+   * managed by drag and drop (PUT /products/order).
+   */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -93,11 +107,13 @@ export class CreateProductDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(180)
-  seoTitle?: string;
+  @MaxLength(PRODUCT_LIMITS.seoTitle, { message: maxLengthMessage('Título SEO', PRODUCT_LIMITS.seoTitle) })
+  seoTitle?: string | null;
 
   @IsOptional()
   @IsString()
-  @MaxLength(255)
-  seoDescription?: string;
+  @MaxLength(PRODUCT_LIMITS.seoDescription, {
+    message: maxLengthMessage('Descrição SEO', PRODUCT_LIMITS.seoDescription),
+  })
+  seoDescription?: string | null;
 }

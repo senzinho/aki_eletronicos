@@ -26,6 +26,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** every message from the API (validation returns one per problem) */
+    public details: string[] = [],
   ) {
     super(message);
   }
@@ -67,7 +69,7 @@ async function apiFetch<T>(path: string, options: FetchOptions = {}): Promise<T>
     } catch {
       // ignore non-JSON error bodies
     }
-    throw new ApiError(res.status, Array.isArray(message) ? message.join(', ') : message);
+    throw new ApiError(res.status, [message].flat().join(', '), [message].flat());
   }
 
   if (res.status === 204) return undefined as T;
@@ -90,7 +92,7 @@ async function apiUpload<T>(path: string, file: File, method: 'POST' | 'PATCH' =
     } catch {
       // ignore
     }
-    throw new ApiError(res.status, Array.isArray(message) ? message.join(', ') : message);
+    throw new ApiError(res.status, [message].flat().join(', '), [message].flat());
   }
   return res.json() as Promise<T>;
 }
@@ -181,6 +183,13 @@ export const products = {
   uploadMainImage: (id: number, file: File) => apiUpload<Product>(`/products/${id}/main-image`, file),
   addImage: (id: number, file: File) => apiUpload<Product>(`/products/${id}/images`, file),
   removeImage: (imageId: number) => apiFetch<{ ok: boolean }>(`/products/images/${imageId}`, { method: 'DELETE', auth: true }),
+  removeMainImage: (id: number) => apiFetch<{ ok: boolean }>(`/products/${id}/main-image`, { method: 'DELETE', auth: true }),
+  reorderImages: (id: number, ids: number[]) =>
+    apiFetch<{ ok: boolean }>(`/products/${id}/images/order`, { method: 'PUT', body: JSON.stringify({ ids }), auth: true }),
+  setCover: (id: number, imageId: number) =>
+    apiFetch<{ ok: boolean }>(`/products/${id}/images/${imageId}/cover`, { method: 'POST', auth: true }),
+  /** Saves the drag-and-drop order: every product id, first = shown first. */
+  reorder: (ids: number[]) => apiFetch<{ ok: boolean }>('/products/order', { method: 'PUT', body: JSON.stringify({ ids }), auth: true }),
   addVariant: (id: number, data: VariantInput) =>
     apiFetch<ProductVariant>(`/products/${id}/variants`, { method: 'POST', body: JSON.stringify(data), auth: true }),
   updateVariant: (variantId: number, data: VariantInput) =>

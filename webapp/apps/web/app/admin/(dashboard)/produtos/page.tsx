@@ -1,34 +1,41 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PageHeader } from '../../../../components/admin/PageHeader';
-import { DataTable } from '../../../../components/admin/DataTable';
-import { ConfirmButton } from '../../../../components/admin/ConfirmButton';
-import { Badge } from '../../../../components/ui/Badge';
+import { ProductOrderBoard } from '../../../../components/admin/ProductOrderBoard';
+import { useToast } from '../../../../components/admin/useToast';
 import { buttonStyles } from '../../../../components/ui/button-styles';
-import { formatPrice } from '../../../../lib/format';
+import { errorMessages } from '../../../../lib/api-errors';
 import { products } from '../../../../lib/api';
 import type { Product } from '../../../../lib/types';
 
 export default function ProdutosAdminPage() {
-  const [items, setItems] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<Product[] | null>(null);
+  const [error, setError] = useState('');
+  const { toast, show } = useToast();
 
-  async function load() {
-    setLoading(true);
-    setItems(await products.listAdmin());
-    setLoading(false);
-  }
+  const load = useCallback(
+    () =>
+      products.listAdmin().then(
+        (list) => {
+          setItems(list);
+          setError('');
+        },
+        (err) => setError(errorMessages(err)[0]),
+      ),
+    [],
+  );
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   return (
     <div>
       <PageHeader
         title="Produtos"
+        description="Cadastre, edite e arraste para escolher a ordem da vitrine."
         action={
           <Link href="/admin/produtos/novo" className={buttonStyles('primary', 'sm')}>
             Novo produto
@@ -36,31 +43,17 @@ export default function ProdutosAdminPage() {
         }
       />
 
-      {!loading && (
-        <DataTable
-          columns={[
-            { header: 'Nome', render: (p) => <Link href={`/admin/produtos/${p.id}`} className="font-medium hover:text-aki-green-400">{p.name}</Link> },
-            { header: 'Marca', render: (p) => p.brand?.name ?? '—' },
-            { header: 'Categoria', render: (p) => p.category?.name ?? '—' },
-            { header: 'Preço', render: (p) => formatPrice(p.priceTo) },
-            { header: 'Destaque', render: (p) => (p.isFeatured ? <Badge tone="green">Sim</Badge> : '—') },
-            { header: 'Status', render: (p) => <Badge tone={p.status === 'published' ? 'green' : 'neutral'}>{p.status === 'published' ? 'Publicado' : 'Rascunho'}</Badge> },
-            {
-              header: 'Ações',
-              render: (p) => (
-                <div className="flex gap-3">
-                  <Link href={`/admin/produtos/${p.id}`} className="text-xs text-aki-green-400 hover:underline">
-                    Editar
-                  </Link>
-                  <ConfirmButton onConfirm={async () => { await products.remove(p.id); load(); }}>Excluir</ConfirmButton>
-                </div>
-              ),
-            },
-          ]}
-          rows={items}
-          rowKey={(p) => p.id}
-        />
+      {error && (
+        <p role="alert" className="mb-4 rounded-xl border border-danger/50 bg-danger/10 px-4 py-3 text-sm text-danger">
+          {error}{' '}
+          <button type="button" onClick={() => load()} className="font-semibold underline">
+            Tentar de novo
+          </button>
+        </p>
       )}
+
+      {items ? <ProductOrderBoard products={items} onReload={load} notify={show} /> : !error && <p className="text-sm text-text-muted">Carregando…</p>}
+      {toast}
     </div>
   );
 }

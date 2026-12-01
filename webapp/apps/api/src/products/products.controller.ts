@@ -7,6 +7,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
   UploadedFile,
   UseGuards,
@@ -21,6 +22,7 @@ import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { QueryProductDto } from './dto/query-product.dto.js';
 import { CreateVariantDto, UpdateVariantDto } from './dto/variant.dto.js';
+import { ReorderDto } from './dto/reorder.dto.js';
 
 @Controller('products')
 export class ProductsController {
@@ -52,6 +54,30 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard)
   create(@Body() dto: CreateProductDto) {
     return this.service.create(dto);
+  }
+
+  @Put('order')
+  @UseGuards(JwtAuthGuard)
+  reorder(@Body() dto: ReorderDto) {
+    return this.service.reorder(dto.ids);
+  }
+
+  @Put(':id/images/order')
+  @UseGuards(JwtAuthGuard)
+  reorderImages(@Param('id', ParseIntPipe) id: number, @Body() dto: ReorderDto) {
+    return this.service.reorderImages(id, dto.ids);
+  }
+
+  @Post(':id/images/:imageId/cover')
+  @UseGuards(JwtAuthGuard)
+  setCover(@Param('id', ParseIntPipe) id: number, @Param('imageId', ParseIntPipe) imageId: number) {
+    return this.service.setCover(id, imageId);
+  }
+
+  @Delete(':id/main-image')
+  @UseGuards(JwtAuthGuard)
+  removeMainImage(@Param('id', ParseIntPipe) id: number) {
+    return this.service.removeMainImage(id);
   }
 
   @Patch(':id')

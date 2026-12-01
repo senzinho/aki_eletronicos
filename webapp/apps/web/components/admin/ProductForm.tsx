@@ -1,8 +1,22 @@
 'use client';
 
-import type { FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import clsx from 'clsx';
+import { AlertTriangle } from 'lucide-react';
 import { Input, Select, Textarea } from '../ui/Field';
 import { buttonStyles } from '../ui/button-styles';
+import { errorMessages } from '../../lib/api-errors';
+import {
+  PRODUCT_LIMITS,
+  charCount,
+  formatMoneyInput,
+  parseMoney,
+  priceWarnings,
+  toFormValues,
+  toPayload,
+  validateProduct,
+  type ProductFormValues,
+} from '../../lib/product-form';
 import type { Brand, Category, Product } from '../../lib/types';
 
 interface ProductFormProps {
@@ -13,112 +27,262 @@ interface ProductFormProps {
   submitLabel: string;
 }
 
+type Field = keyof ProductFormValues;
+
+function Counter({ value, max }: { value: string; max: number }) {
+  const n = charCount(value.trim());
+  return (
+    <span className={clsx('self-end text-[11px] tabular-nums', n > max ? 'font-semibold text-danger' : 'text-text-muted')}>
+      {n}/{max}
+    </span>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="flex flex-col gap-4 border-t border-border pt-5 first:border-0 first:pt-0">
+      <legend className="mb-3 font-heading text-sm font-semibold text-text">{title}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
 export function ProductForm({ brands, categories, product, onSubmit, submitLabel }: ProductFormProps) {
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const num = (key: string) => {
-      const v = form.get(key);
-      return v && String(v).trim() !== '' ? Number(v) : undefined;
-    };
-    const data = {
-      name: String(form.get('name') ?? ''),
-      subtitle: String(form.get('subtitle') ?? '') || undefined,
-      description: String(form.get('description') ?? '') || undefined,
-      brandId: num('brandId'),
-      categoryId: num('categoryId'),
-      priceFrom: num('priceFrom'),
-      priceTo: num('priceTo') ?? 0,
-      pricePix: num('pricePix'),
-      installmentMax: num('installmentMax'),
-      installmentInterestFree: form.get('installmentInterestFree') === 'on',
-      installmentNote: String(form.get('installmentNote') ?? '') || undefined,
-      badge: String(form.get('badge') ?? '') || undefined,
-      isFeatured: form.get('isFeatured') === 'on',
-      status: String(form.get('status') ?? 'published'),
-      ordering: num('ordering') ?? 0,
-      seoTitle: String(form.get('seoTitle') ?? '') || undefined,
-      seoDescription: String(form.get('seoDescription') ?? '') || undefined,
-    };
-    await onSubmit(data);
+  const [values, setValues] = useState<ProductFormValues>(() => toFormValues(product));
+  const [savedValues, setSavedValues] = useState(values);
+  const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [serverErrors, setServerErrors] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const serverErrorsRef = useRef<HTMLDivElement>(null);
+
+  const errors = useMemo(() => validateProduct(values), [values]);
+  const warnings = useMemo(() => priceWarnings(values), [values]);
+  const dirty = useMemo(() => JSON.stringify(values) !== JSON.stringify(savedValues), [values, savedValues]);
+
+  // Don't lose typed changes by closing the tab by accident (edit screen only).
+  useEffect(() => {
+    if (!product || !dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [product, dirty]);
+
+  useEffect(() => {
+    if (serverErrors.length) serverErrorsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [serverErrors]);
+
+  function set<K extends Field>(field: K, value: ProductFormValues[K]) {
+    setValues((v) => ({ ...v, [field]: value }));
+    setServerErrors([]);
   }
 
+  /** Over-limit texts are flagged while typing; the rest after leaving the field or trying to save. */
+  const errorFor = (field: Field) =>
+    submitted || touched[field] || errors[field]?.startsWith('Passou') ? errors[field] : undefined;
+
+  const text = (field: 'name' | 'subtitle' | 'installmentNote' | 'badge' | 'seoTitle' | 'seoDescription') => ({
+    id: field,
+    name: field,
+    value: values[field],
+    error: errorFor(field),
+    onChange: (e: { target: { value: string } }) => set(field, e.target.value),
+    onBlur: () => setTouched((t) => ({ ...t, [field]: true })),
+    'aria-invalid': Boolean(errorFor(field)),
+  });
+
+  const money = (field: 'priceFrom' | 'priceTo' | 'pricePix') => ({
+    id: field,
+    name: field,
+    type: 'text',
+    inputMode: 'decimal' as const,
+    placeholder: '0,00',
+    autoComplete: 'off',
+    value: values[field],
+    error: errorFor(field),
+    'aria-invalid': Boolean(errorFor(field)),
+    onChange: (e: { target: { value: string } }) => set(field, e.target.value),
+    onBlur: () => {
+      setTouched((t) => ({ ...t, [field]: true }));
+      const n = parseMoney(values[field]);
+      if (n !== null && !Number.isNaN(n)) set(field, formatMoneyInput(n));
+    },
+  });
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSubmitted(true);
+    setServerErrors([]);
+    const firstInvalid = Object.keys(errors)[0];
+    if (firstInvalid) {
+      const el = document.getElementById(firstInvalid);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.focus({ preventScroll: true });
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSubmit(toPayload(values, product ? 'update' : 'create'));
+      setSavedValues(values);
+      setSubmitted(false);
+    } catch (err) {
+      setServerErrors(errorMessages(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const problemCount = Object.keys(errors).length;
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <Input id="name" name="name" label="Nome" required defaultValue={product?.name} />
-      <Input id="subtitle" name="subtitle" label="Subtítulo" defaultValue={product?.subtitle ?? ''} />
-      <Textarea id="description" name="description" label="Descrição" rows={5} defaultValue={product?.description ?? ''} />
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+      {serverErrors.length > 0 && (
+        <div ref={serverErrorsRef} role="alert" className="flex gap-3 rounded-xl border border-danger/50 bg-danger/10 p-4 text-sm">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-danger" />
+          <div>
+            <p className="font-semibold text-text">Não foi possível salvar:</p>
+            <ul className="mt-1 list-disc pl-4 text-text-muted">
+              {serverErrors.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
 
-      <div className="grid grid-cols-2 gap-4">
-        <Select id="brandId" name="brandId" label="Marca" defaultValue={product?.brandId ?? ''}>
-          <option value="">—</option>
-          {brands.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </Select>
-        <Select id="categoryId" name="categoryId" label="Categoria" defaultValue={product?.categoryId ?? ''}>
-          <option value="">—</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <Input id="priceFrom" name="priceFrom" label="Preço anterior (oferta, opcional)" type="number" step="0.01" min={0} defaultValue={product?.priceFrom ?? ''} />
-        <Input id="priceTo" name="priceTo" label="Preço atual" type="number" step="0.01" min={0} required defaultValue={product?.priceTo ?? ''} />
-      </div>
-
-      <Input id="pricePix" name="pricePix" label="Preço à vista no Pix (opcional)" type="number" step="0.01" min={0} defaultValue={product?.pricePix ?? ''} hint="Se vazio, usa o preço atual." />
-
-      <div className="grid grid-cols-2 gap-4">
-        <Input
-          id="installmentMax"
-          name="installmentMax"
-          label="Parcelas (máx.)"
-          type="number"
-          min={1}
-          max={18}
-          placeholder="18"
-          hint="Se vazio, usa o padrão da loja: até 18x."
-          defaultValue={product?.installmentMax ?? ''}
+      <Section title="Informações">
+        <div className="flex flex-col gap-1">
+          <Input {...text('name')} label="Nome" required />
+          <Counter value={values.name} max={PRODUCT_LIMITS.name} />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Input {...text('subtitle')} label="Subtítulo" hint="Uma frase curta, aparece abaixo do nome." />
+          <Counter value={values.subtitle} max={PRODUCT_LIMITS.subtitle} />
+        </div>
+        <Textarea
+          id="description"
+          name="description"
+          label="Descrição"
+          rows={6}
+          value={values.description}
+          onChange={(e) => set('description', e.target.value)}
+          hint="Pode colar o texto completo aqui, sem limite de tamanho."
         />
-        <label className="flex items-center gap-2 text-sm text-text mt-6">
-          <input type="checkbox" name="installmentInterestFree" defaultChecked={product?.installmentInterestFree ?? true} className="h-4 w-4 accent-aki-green-500" />
-          Parcelamento sem juros
-        </label>
-      </div>
-      <Input id="installmentNote" name="installmentNote" label="Observação do parcelamento (opcional)" defaultValue={product?.installmentNote ?? ''} />
+      </Section>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Input id="badge" name="badge" label="Selo (ex: Novo, Pix, Oferta)" defaultValue={product?.badge ?? ''} />
-        <Input id="ordering" name="ordering" label="Ordem" type="number" defaultValue={product?.ordering ?? 0} />
-      </div>
+      <Section title="Preços">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Input {...money('priceTo')} label="Preço atual (R$)" required hint={warnings.priceTo} />
+          <Input {...money('priceFrom')} label="Preço anterior (R$)" hint={warnings.priceFrom ?? 'Opcional: mostra como oferta.'} />
+          <Input {...money('pricePix')} label="Preço no Pix (R$)" hint={warnings.pricePix ?? 'Se vazio, usa o preço atual.'} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            id="installmentMax"
+            name="installmentMax"
+            label="Parcelas (máx.)"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={18}
+            placeholder="18"
+            hint="Se vazio: até 18x."
+            value={values.installmentMax}
+            error={errorFor('installmentMax')}
+            onChange={(e) => set('installmentMax', e.target.value)}
+            onBlur={() => setTouched((t) => ({ ...t, installmentMax: true }))}
+          />
+          <label className="flex items-center gap-2 text-sm text-text sm:mt-8">
+            <input
+              type="checkbox"
+              checked={values.installmentInterestFree}
+              onChange={(e) => set('installmentInterestFree', e.target.checked)}
+              className="h-4 w-4 accent-aki-green-500"
+            />
+            Parcelamento sem juros
+          </label>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Input {...text('installmentNote')} label="Observação do parcelamento" />
+          <Counter value={values.installmentNote} max={PRODUCT_LIMITS.installmentNote} />
+        </div>
+      </Section>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Select id="status" name="status" label="Status" defaultValue={product?.status ?? 'published'}>
-          <option value="published">Publicado</option>
-          <option value="draft">Rascunho</option>
-        </Select>
-        <label className="flex items-center gap-2 text-sm text-text mt-6">
-          <input type="checkbox" name="isFeatured" defaultChecked={product?.isFeatured ?? false} className="h-4 w-4 accent-aki-green-500" />
+      <Section title="Organização">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select id="brandId" name="brandId" label="Marca" value={values.brandId} onChange={(e) => set('brandId', e.target.value)}>
+            <option value="">—</option>
+            {brands.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </Select>
+          <Select id="categoryId" name="categoryId" label="Categoria" value={values.categoryId} onChange={(e) => set('categoryId', e.target.value)}>
+            <option value="">—</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <Input {...text('badge')} label="Selo" list="badge-options" placeholder="Novo, Oferta, Pix…" />
+            <datalist id="badge-options">
+              <option value="Novo" />
+              <option value="Oferta" />
+              <option value="Pix" />
+              <option value="Lançamento" />
+            </datalist>
+            <Counter value={values.badge} max={PRODUCT_LIMITS.badge} />
+          </div>
+          <Select
+            id="status"
+            name="status"
+            label="Status"
+            value={values.status}
+            onChange={(e) => set('status', e.target.value as ProductFormValues['status'])}
+          >
+            <option value="published">Publicado</option>
+            <option value="draft">Rascunho</option>
+          </Select>
+        </div>
+        <label className="flex items-center gap-2 text-sm text-text">
+          <input
+            type="checkbox"
+            checked={values.isFeatured}
+            onChange={(e) => set('isFeatured', e.target.checked)}
+            className="h-4 w-4 accent-aki-green-500"
+          />
           Produto em destaque
         </label>
-      </div>
+        <p className="text-xs text-text-muted">A ordem na loja é definida arrastando os produtos na lista de produtos.</p>
+      </Section>
 
-      <div className="border-t border-border pt-4 flex flex-col gap-4">
-        <h3 className="font-heading text-sm font-semibold">SEO</h3>
-        <Input id="seoTitle" name="seoTitle" label="Título SEO" defaultValue={product?.seoTitle ?? ''} />
-        <Input id="seoDescription" name="seoDescription" label="Descrição SEO" defaultValue={product?.seoDescription ?? ''} />
-      </div>
+      <Section title="SEO (opcional)">
+        <div className="flex flex-col gap-1">
+          <Input {...text('seoTitle')} label="Título SEO" hint="Se vazio, usa o nome." />
+          <Counter value={values.seoTitle} max={PRODUCT_LIMITS.seoTitle} />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Input {...text('seoDescription')} label="Descrição SEO" hint="Se vazia, usa o subtítulo." />
+          <Counter value={values.seoDescription} max={PRODUCT_LIMITS.seoDescription} />
+        </div>
+      </Section>
 
-      <button type="submit" className={buttonStyles('primary', 'md', 'self-start')}>
-        {submitLabel}
-      </button>
+      <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 border-t border-border bg-surface-2/95 px-1 py-3 backdrop-blur">
+        <button type="submit" disabled={saving} className={buttonStyles('primary', 'md')}>
+          {saving ? 'Salvando…' : submitLabel}
+        </button>
+        {submitted && problemCount > 0 && (
+          <span role="alert" className="text-sm text-danger">
+            Corrija {problemCount === 1 ? '1 campo destacado' : `${problemCount} campos destacados`} para salvar.
+          </span>
+        )}
+        {product && dirty && problemCount === 0 && <span className="text-sm text-warning">Alterações ainda não salvas.</span>}
+      </div>
     </form>
   );
 }

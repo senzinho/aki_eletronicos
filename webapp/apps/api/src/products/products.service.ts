@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { slugify } from '../common/slugify.util.js';
+import { isSameIdSet, orderingForNewItem } from './ordering.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { QueryProductDto } from './dto/query-product.dto.js';
@@ -10,8 +11,24 @@ import { CreateVariantDto, UpdateVariantDto } from './dto/variant.dto.js';
 const PUBLIC_INCLUDE = {
   brand: true,
   category: true,
-  images: { orderBy: { ordering: 'asc' as const } },
+  images: { orderBy: [{ ordering: 'asc' as const }, { id: 'asc' as const }] },
 };
+
+/** The manual order set by drag and drop; newest first breaks ties. */
+const MANUAL_ORDER: Prisma.ProductOrderByWithRelationInput[] = [{ ordering: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }];
+
+/** Columns that can't be NULL: a `null` sent for them means "leave as is". */
+const NOT_NULLABLE = ['name', 'priceTo', 'status', 'isFeatured', 'installmentInterestFree'] as const;
+
+const STALE_LIST_MESSAGE = 'A lista mudou desde que a página foi aberta. Recarregue e tente de novo.';
+
+/** A brand/category id that doesn't exist is the user's mistake, not a server error. */
+function asBadRequest(err: unknown): never {
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
+    throw new BadRequestException('Marca ou categoria não encontrada. Recarregue a página.');
+  }
+  throw err;
+}
 
 @Injectable()
 export class ProductsService {
@@ -53,7 +70,7 @@ export class ProductsService {
           ? [{ priceTo: 'desc' }]
           : query.sort === 'name'
             ? [{ name: 'asc' }]
-            : [{ ordering: 'asc' }, { createdAt: 'desc' }];
+            : MANUAL_ORDER;
 
     const [items, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
@@ -89,6 +106,7 @@ export class ProductsService {
         ].filter(Boolean) as Prisma.ProductWhereInput[],
       },
       include: PUBLIC_INCLUDE,
+      orderBy: MANUAL_ORDER,
       take: 4,
     });
 
@@ -97,8 +115,8 @@ export class ProductsService {
 
   findAllAdmin() {
     return this.prisma.product.findMany({
-      orderBy: [{ ordering: 'asc' }, { createdAt: 'desc' }],
-      include: { brand: true, category: true },
+      orderBy: MANUAL_ORDER,
+      include: PUBLIC_INCLUDE,
     });
   }
 
@@ -106,10 +124,8 @@ export class ProductsService {
     const product = await this.prisma.product.findUnique({
       where: { id },
       include: {
-        brand: true,
-        category: true,
-        images: { orderBy: { ordering: 'asc' } },
-        variants: { orderBy: { ordering: 'asc' } },
+        ...PUBLIC_INCLUDE,
+        variants: { orderBy: [{ ordering: 'asc' }, { id: 'asc' }] },
       },
     });
     if (!product) throw new NotFoundException('Produto não encontrado.');
@@ -117,7 +133,7 @@ export class ProductsService {
   }
 
   private async uniqueSlug(name: string, ignoreId?: number): Promise<string> {
-    const base = slugify(name);
+    const base = slugify(name) || 'produto';
     let slug = base;
     let suffix = 1;
     while (
@@ -131,42 +147,110 @@ export class ProductsService {
     return slug;
   }
 
+  private async requireProduct(id: number) {
+    const existing = await this.prisma.product.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Produto não encontrado.');
+    return existing;
+  }
+
   async create(dto: CreateProductDto) {
     const slug = await this.uniqueSlug(dto.name);
-    return this.prisma.product.create({ data: { ...dto, slug } });
+    const { _min } = await this.prisma.product.aggregate({ _min: { ordering: true } });
+    try {
+      return await this.prisma.product.create({
+        data: { ...dto, slug, ordering: orderingForNewItem(_min.ordering) } as Prisma.ProductUncheckedCreateInput,
+      });
+    } catch (err) {
+      asBadRequest(err);
+    }
   }
 
   async update(id: number, dto: UpdateProductDto) {
-    const existing = await this.prisma.product.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException('Produto não encontrado.');
+    const existing = await this.requireProduct(id);
 
     const data: Record<string, unknown> = { ...dto };
+    delete data.ordering; // only PUT /products/order changes the order
+    for (const key of NOT_NULLABLE) {
+      if (data[key] === null) delete data[key];
+    }
     if (dto.name && dto.name !== existing.name) {
       data.slug = await this.uniqueSlug(dto.name, id);
     }
-    return this.prisma.product.update({ where: { id }, data });
+    try {
+      return await this.prisma.product.update({ where: { id }, data });
+    } catch (err) {
+      asBadRequest(err);
+    }
+  }
+
+  /** Saves a drag-and-drop order: `ids` must list every product exactly once. */
+  async reorder(ids: number[]) {
+    const existing = await this.prisma.product.findMany({ select: { id: true } });
+    if (!isSameIdSet(ids, existing.map((p) => p.id))) throw new ConflictException(STALE_LIST_MESSAGE);
+
+    await this.prisma.$transaction(
+      ids.map((id, index) => this.prisma.product.update({ where: { id }, data: { ordering: index + 1 } })),
+    );
+    return { ok: true };
   }
 
   async remove(id: number) {
-    const existing = await this.prisma.product.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException('Produto não encontrado.');
+    await this.requireProduct(id);
     await this.prisma.product.delete({ where: { id } });
     return { ok: true };
   }
 
   async updateMainImage(id: number, path: string) {
-    const existing = await this.prisma.product.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException('Produto não encontrado.');
+    await this.requireProduct(id);
     return this.prisma.product.update({ where: { id }, data: { mainImage: path } });
   }
 
-  async addImage(productId: number, path: string) {
-    const existing = await this.prisma.product.findUnique({ where: { id: productId } });
-    if (!existing) throw new NotFoundException('Produto não encontrado.');
-    const count = await this.prisma.productImage.count({ where: { productId } });
-    return this.prisma.productImage.create({
-      data: { productId, image: path, ordering: count },
+  /** Removes the cover; the first gallery photo (if any) takes its place. */
+  async removeMainImage(id: number) {
+    await this.requireProduct(id);
+    const next = await this.prisma.productImage.findFirst({
+      where: { productId: id },
+      orderBy: [{ ordering: 'asc' }, { id: 'asc' }],
     });
+    await this.prisma.$transaction([
+      this.prisma.product.update({ where: { id }, data: { mainImage: next?.image ?? null } }),
+      ...(next ? [this.prisma.productImage.delete({ where: { id: next.id } })] : []),
+    ]);
+    return { ok: true };
+  }
+
+  async addImage(productId: number, path: string) {
+    await this.requireProduct(productId);
+    const { _max } = await this.prisma.productImage.aggregate({ where: { productId }, _max: { ordering: true } });
+    return this.prisma.productImage.create({
+      data: { productId, image: path, ordering: (_max.ordering ?? -1) + 1 },
+    });
+  }
+
+  async reorderImages(productId: number, ids: number[]) {
+    await this.requireProduct(productId);
+    const existing = await this.prisma.productImage.findMany({ where: { productId }, select: { id: true } });
+    if (!isSameIdSet(ids, existing.map((i) => i.id))) throw new ConflictException(STALE_LIST_MESSAGE);
+
+    await this.prisma.$transaction(
+      ids.map((id, index) => this.prisma.productImage.update({ where: { id }, data: { ordering: index } })),
+    );
+    return { ok: true };
+  }
+
+  /** Makes a gallery photo the cover; the previous cover takes its place in the gallery. */
+  async setCover(productId: number, imageId: number) {
+    const product = await this.requireProduct(productId);
+    const image = await this.prisma.productImage.findFirst({ where: { id: imageId, productId } });
+    if (!image) throw new NotFoundException('Imagem não encontrada.');
+
+    await this.prisma.$transaction([
+      this.prisma.product.update({ where: { id: productId }, data: { mainImage: image.image } }),
+      product.mainImage
+        ? this.prisma.productImage.update({ where: { id: imageId }, data: { image: product.mainImage } })
+        : this.prisma.productImage.delete({ where: { id: imageId } }),
+    ]);
+    return { ok: true };
   }
 
   async removeImage(imageId: number) {
@@ -177,8 +261,7 @@ export class ProductsService {
   }
 
   async addVariant(productId: number, dto: CreateVariantDto) {
-    const existing = await this.prisma.product.findUnique({ where: { id: productId } });
-    if (!existing) throw new NotFoundException('Produto não encontrado.');
+    await this.requireProduct(productId);
     return this.prisma.productVariant.create({ data: { ...dto, productId } });
   }
 

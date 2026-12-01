@@ -3,6 +3,7 @@
 import { useState, type ChangeEvent } from 'react';
 import Image from 'next/image';
 import { assetUrl } from '../../lib/asset-url';
+import { errorMessages } from '../../lib/api-errors';
 
 interface ImageUploadFieldProps {
   label: string;
@@ -22,8 +23,8 @@ export function ImageUploadField({ label, currentUrl, onUpload }: ImageUploadFie
     setError('');
     try {
       await onUpload(file);
-    } catch {
-      setError('Falha ao enviar imagem.');
+    } catch (err) {
+      setError(errorMessages(err)[0]);
     } finally {
       setLoading(false);
       e.target.value = '';

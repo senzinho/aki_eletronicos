@@ -44,13 +44,13 @@ export function AdminSidebar({ admin }: { admin: AdminInfo }) {
   }
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-border bg-surface-1 p-4">
-      <div className="mb-6 px-2">
+    <aside className="flex w-full shrink-0 flex-col border-b border-border bg-surface-1 p-3 md:w-60 md:border-b-0 md:border-r md:p-4">
+      <div className="mb-2 px-2 md:mb-6">
         <span className="font-heading text-base font-bold">Aki Eletrônicos</span>
-        <p className="text-xs text-text-muted">Painel administrativo</p>
+        <p className="hidden text-xs text-text-muted md:block">Painel administrativo</p>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-0.5">
+      <nav aria-label="Seções do painel" className="flex gap-0.5 overflow-x-auto md:flex-1 md:flex-col md:overflow-visible">
         {NAV.map((item) => {
           const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
           const Icon = item.icon;
@@ -59,7 +59,7 @@ export function AdminSidebar({ admin }: { admin: AdminInfo }) {
               key={item.href}
               href={item.href}
               className={clsx(
-                'flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors md:py-2.5',
                 active ? 'bg-aki-green-500/15 text-aki-green-400' : 'text-text-muted hover:bg-surface-2 hover:text-text',
               )}
             >
@@ -70,9 +70,9 @@ export function AdminSidebar({ admin }: { admin: AdminInfo }) {
         })}
       </nav>
 
-      <div className="border-t border-border pt-3 mt-3">
-        <p className="px-2 text-xs text-text-muted mb-2">{admin.name}</p>
-        <div className="flex flex-col gap-1">
+      <div className="mt-2 border-t border-border pt-2 md:mt-3 md:pt-3">
+        <p className="mb-2 hidden px-2 text-xs text-text-muted md:block">{admin.name}</p>
+        <div className="flex gap-1 md:flex-col">
           <Link
             href="/"
             className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
