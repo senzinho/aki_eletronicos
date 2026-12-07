@@ -351,7 +351,8 @@ export function ProductDetailClient({ product, whatsappNumber, siteUrl }: Produc
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row mt-2">
+        {/* flex-wrap: in the narrow two-column layout (1024-1279px) the two buttons don't fit side by side. */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap mt-2">
           <button type="button" onClick={buyNow} disabled={unavailable} className={buttonStyles('whatsapp', 'lg', 'flex-1 gap-2')}>
             <WhatsAppIcon size={18} />
             Comprar pelo WhatsApp

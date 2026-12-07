@@ -257,7 +257,11 @@ export default async function HomePage() {
           Escolha seu produto e converse com a Aki Eletrônicos para finalizar sua compra.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href="/produtos" className={buttonStyles('primary', 'lg')}>
+          {/* Long label: let it wrap on narrow phones (max-sm: beats the nowrap and fixed height of buttonStyles). */}
+          <Link
+            href="/produtos"
+            className={buttonStyles('primary', 'lg', 'max-sm:h-auto max-sm:min-h-14 max-sm:whitespace-normal max-sm:py-3 max-sm:text-center')}
+          >
             Encontrar meu próximo dispositivo
           </Link>
           <HeroWhatsAppButton whatsappNumber={whatsappNumber} variant="secondary" />

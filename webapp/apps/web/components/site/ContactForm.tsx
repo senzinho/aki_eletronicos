@@ -32,8 +32,9 @@ export function ContactForm({ type, extraFields }: ContactFormProps) {
         problemType: String(form.get('problemType') ?? '') || undefined,
         message: String(form.get('message') ?? '') || undefined,
       });
+      // No form.reset() here: after an await `e.currentTarget` is null, and the TypeError turned every
+      // successful send into "Não foi possível enviar". The success view replaces the form anyway.
       setStatus('success');
-      e.currentTarget.reset();
     } catch (err) {
       setStatus('error');
       setErrorMessage(err instanceof ApiError ? err.message : 'Não foi possível enviar. Tente novamente.');

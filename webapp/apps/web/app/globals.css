@@ -173,6 +173,15 @@ dialog::backdrop {
 }
 
 /* Scroll-reveal (IntersectionObserver-driven, see components/ui/Reveal.tsx) */
+
+/* .reveal-right elements wait 36px off to the side; without this the page scrolls sideways until they enter.
+   `clip` (not `hidden`) so position: sticky keeps working inside <main>. */
+@layer base {
+  main {
+    overflow-x: clip;
+  }
+}
+
 .reveal {
   opacity: 0;
   transform: translateY(20px);

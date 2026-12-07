@@ -175,7 +175,8 @@ export interface VariantInput {
 export const products = {
   list: (query: ProductQuery = {}) =>
     apiFetch<ProductListResponse>(`/products${qs(query)}`, { revalidate: 30 }),
-  bySlug: (slug: string) => apiFetch<ProductDetailResponse>(`/products/${slug}`, { revalidate: 30 }),
+  // Never cached: Next keeps only 200 responses, so a cached page of a hidden or deleted product (API: 404) stayed online.
+  bySlug: (slug: string) => apiFetch<ProductDetailResponse>(`/products/${slug}`, { revalidate: false }),
   listAdmin: () => apiFetch<Product[]>('/products/admin', { revalidate: false, auth: true }),
   getAdmin: (id: number) => apiFetch<Product>(`/products/admin/${id}`, { revalidate: false, auth: true }),
   create: (data: Record<string, unknown>) =>

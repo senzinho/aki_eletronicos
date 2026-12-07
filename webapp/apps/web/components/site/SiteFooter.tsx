@@ -34,7 +34,8 @@ export async function SiteFooter() {
 
   return (
     <footer className="border-t border-border bg-surface-1">
-      <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-4">
+      {/* Two columns on tablets: with four, the e-mail address is wider than its column and widens the page. */}
+      <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4">
         <div className="flex flex-col gap-3 md:col-span-1">
           <div className="flex items-center gap-2.5">
             <BrandMark logoPath={siteSettings.logo || null} companyName={companyName} size={34} />
@@ -118,7 +119,7 @@ export async function SiteFooter() {
           {siteSettings.email && (
             <p className="flex items-center gap-2 text-sm text-text-muted">
               <Mail size={15} strokeWidth={1.8} className="shrink-0" />
-              {siteSettings.email}
+              <span className="min-w-0 [overflow-wrap:anywhere]">{siteSettings.email}</span>
             </p>
           )}
           {siteSettings.horario_atendimento && (
