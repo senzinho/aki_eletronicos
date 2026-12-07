@@ -111,7 +111,8 @@ export function HeaderClient({ companyName, logoPath, whatsappNumber }: HeaderCl
             target="_blank"
             rel="noopener"
             onClick={() => analytics.track({ eventType: 'whatsapp_click' })}
-            className={clsx(buttonStyles('whatsapp', 'sm', 'gap-1.5'), 'hidden shrink-0 sm:inline-flex')}
+            // max-sm:hidden, because a plain `hidden` loses to the `inline-flex` inside buttonStyles.
+            className={clsx(buttonStyles('whatsapp', 'sm', 'gap-1.5'), 'shrink-0 max-sm:hidden')}
           >
             <WhatsAppIcon size={15} />
             <span>
