@@ -12,6 +12,8 @@ interface ProductFiltersProps {
   brands: Brand[];
   hideCategory?: boolean;
   hideOnSale?: boolean;
+  /** Id of the listing, for pages that have content above it: filtering keeps the visitor there. */
+  anchor?: string;
 }
 
 const SORT_OPTIONS = [
@@ -21,7 +23,8 @@ const SORT_OPTIONS = [
   { value: 'name', label: 'Nome' },
 ];
 
-export function ProductFilters({ categories, brands, hideCategory, hideOnSale }: ProductFiltersProps) {
+export function ProductFilters({ categories, brands, hideCategory, hideOnSale, anchor }: ProductFiltersProps) {
+  const hash = anchor ? `#${anchor}` : '';
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -34,12 +37,12 @@ export function ProductFilters({ categories, brands, hideCategory, hideOnSale }:
     for (const [key, value] of form.entries()) {
       if (typeof value === 'string' && value.trim() !== '') params.set(key, value.trim());
     }
-    router.push(`${pathname}?${params.toString()}`);
+    router.push(`${pathname}?${params.toString()}${hash}`);
     setDrawerOpen(false);
   }
 
   function clearAll() {
-    router.push(pathname);
+    router.push(`${pathname}${hash}`);
     setDrawerOpen(false);
   }
 

@@ -77,6 +77,7 @@ model Product {
   ratingCount              Int             @default(0) @map("rating_count")
   isDemo                   Boolean         @default(false) @map("is_demo")
   isFeatured               Boolean         @default(false) @map("is_featured")
+  isSeminovo               Boolean         @default(false) @map("is_seminovo")
   status                   ProductStatus   @default(published)
   ordering                 Int             @default(0)
   seoTitle                 String?         @map("seo_title") @db.VarChar(180)

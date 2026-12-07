@@ -92,6 +92,11 @@ export class CreateProductDto {
   @IsBoolean()
   isFeatured?: boolean;
 
+  /** Pre-owned item: listed only on the "Seminovos" page. */
+  @IsOptional()
+  @IsBoolean()
+  isSeminovo?: boolean;
+
   @IsOptional()
   @IsEnum(ProductStatusDto, { message: 'Status inválido.' })
   status?: ProductStatusDto;

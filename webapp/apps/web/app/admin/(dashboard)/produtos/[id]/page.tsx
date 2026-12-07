@@ -68,7 +68,13 @@ export default function EditarProdutoPage() {
       <div>
         <PageHeader
           title={product.name}
-          description={product.status === 'published' ? 'Publicado na loja' : 'Rascunho (não aparece na loja)'}
+          description={
+            product.status !== 'published'
+              ? 'Rascunho (não aparece na loja)'
+              : product.isSeminovo
+                ? 'Seminovo: publicado somente na página Seminovos'
+                : 'Publicado na loja'
+          }
           action={
             product.status === 'published' ? (
               <a href={`/produto/${product.slug}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-sm text-aki-green-400 hover:underline">

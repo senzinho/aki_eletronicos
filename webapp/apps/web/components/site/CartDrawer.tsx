@@ -41,6 +41,7 @@ export function CartDrawer({ open, onClose, whatsappNumber }: CartDrawerProps) {
         condition: i.condition,
         installments: i.installments,
         productUrl: `${siteUrl}/produto/${i.slug}`,
+        isSeminovo: i.isSeminovo,
       })),
     );
     analytics.track({ eventType: 'whatsapp_click' });
@@ -118,9 +119,9 @@ export function CartDrawer({ open, onClose, whatsappNumber }: CartDrawerProps) {
                           <Trash2 size={15} strokeWidth={2} />
                         </button>
                       </div>
-                      {item.variantLabel && (
+                      {(item.variantLabel || item.isSeminovo) && (
                         <span className="w-fit rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] text-text-muted">
-                          {item.variantLabel}
+                          {[item.isSeminovo && 'Seminovo', item.variantLabel].filter(Boolean).join(' · ')}
                         </span>
                       )}
                       <span className="font-heading text-sm font-semibold text-aki-green-400">

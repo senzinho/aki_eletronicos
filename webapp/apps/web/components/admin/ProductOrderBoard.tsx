@@ -163,6 +163,7 @@ function Row(props: ItemProps) {
       </div>
       <span className="shrink-0 text-sm tabular-nums text-text">{formatPrice(product.pricePix ?? product.priceTo)}</span>
       <div className="flex shrink-0 gap-1.5">
+        {product.isSeminovo && <Badge tone="warning">Seminovo</Badge>}
         {product.isFeatured && <Badge tone="green">Destaque</Badge>}
         <Badge tone={product.status === 'published' ? 'green' : 'neutral'}>{product.status === 'published' ? 'Publicado' : 'Rascunho'}</Badge>
       </div>
@@ -200,6 +201,7 @@ function Tile(props: ItemProps) {
       </button>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="line-clamp-2 text-sm font-medium text-text">{product.name}</p>
+        {product.isSeminovo && <Badge tone="warning" className="w-fit">Seminovo</Badge>}
         <p className="text-sm font-bold text-aki-green-400">{formatPrice(product.pricePix ?? product.priceTo)}</p>
         <div className="mt-auto pt-2">
           <Actions {...props} />
@@ -283,7 +285,9 @@ export function ProductOrderBoard({ products: serverItems, onReload, notify }: P
   const visible = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('pt-BR');
     if (!q) return items;
-    return items.filter((p) => [p.name, p.brand?.name, p.category?.name].some((v) => v?.toLocaleLowerCase('pt-BR').includes(q)));
+    return items.filter((p) =>
+      [p.name, p.brand?.name, p.category?.name, p.isSeminovo ? 'seminovo' : null].some((v) => v?.toLocaleLowerCase('pt-BR').includes(q)),
+    );
   }, [items, query]);
 
   const positionOf = useMemo(() => new Map(items.map((p, i) => [p.id, i + 1])), [items]);

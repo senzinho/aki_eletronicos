@@ -11,6 +11,7 @@ import {
   MessageSquareText,
   Package,
   Plug,
+  Recycle,
   Settings,
   Share2,
   Sparkles,
@@ -22,6 +23,7 @@ import type { AdminInfo } from '../../lib/types';
 const NAV = [
   { href: '/admin', label: 'Visão geral', exact: true, icon: LayoutGrid },
   { href: '/admin/produtos', label: 'Produtos', icon: Package },
+  { href: '/admin/seminovos', label: 'Seminovos', icon: Recycle },
   { href: '/admin/marcas', label: 'Marcas', icon: Tags },
   { href: '/admin/categorias', label: 'Categorias', icon: LayoutGrid },
   { href: '/admin/banners', label: 'Banners', icon: Images },

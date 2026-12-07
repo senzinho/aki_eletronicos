@@ -11,6 +11,8 @@ export interface WhatsAppMessageItem {
   condition: 'pix' | 'parcelado';
   installments?: number | null;
   productUrl: string;
+  /** Pre-owned item: the shop must know, since a new one may have the same name. */
+  isSeminovo?: boolean;
 }
 
 export function buildWhatsAppLink(phoneDigitsOnly: string, message: string): string {
@@ -37,6 +39,7 @@ export function buildSingleProductMessage(item: WhatsAppMessageItem): string {
     '',
     `Produto: *${item.name}*`,
   ];
+  if (item.isSeminovo) lines.push('Estado: *Seminovo*');
   if (item.brandName) lines.push(`Marca: ${item.brandName}`);
   if (item.variantLabel) lines.push(`Variante: ${item.variantLabel}`);
   lines.push(`Quantidade: ${item.quantity}`);
@@ -63,7 +66,8 @@ export function buildCartMessage(items: WhatsAppMessageItem[]): string {
   items.forEach((item, index) => {
     const charge = chargeOf(item);
     grandTotal += charge.total;
-    lines.push(`*${index + 1}) ${item.name}${item.variantLabel ? ` — ${item.variantLabel}` : ''}*`);
+    const variant = item.variantLabel ? ` — ${item.variantLabel}` : '';
+    lines.push(`*${index + 1}) ${item.name}${variant}${item.isSeminovo ? ' (Seminovo)' : ''}*`);
     lines.push(`   Quantidade: ${item.quantity}`);
     if (item.condition === 'pix') lines.push(`   Preço unitário: ${formatPrice(item.unitPricePix)}`);
     lines.push(`   Total: ${formatPrice(charge.total)}`);

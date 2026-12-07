@@ -157,6 +157,8 @@ export interface ProductQuery {
   maxPrice?: number;
   onSale?: boolean;
   featured?: boolean;
+  /** only pre-owned items; without it the API returns only new ones */
+  seminovo?: boolean;
   sort?: 'relevance' | 'price_asc' | 'price_desc' | 'name';
   page?: number;
   pageSize?: number;

@@ -14,6 +14,7 @@ import { assetUrl } from '../../lib/asset-url';
 import { buildSingleProductMessage, buildWhatsAppLink } from '../../lib/whatsapp';
 import { analytics } from '../../lib/api';
 import { useCartStore } from '../../lib/cart-store';
+import { extraBadge } from '../../lib/seminovos';
 import type { Product } from '../../lib/types';
 
 interface ProductDetailClientProps {
@@ -89,6 +90,7 @@ export function ProductDetailClient({ product, whatsappNumber, siteUrl }: Produc
       condition,
       installments: condition === 'parcelado' ? installments : undefined,
       productUrl,
+      isSeminovo: product.isSeminovo,
     });
     window.open(buildWhatsAppLink(whatsappNumber, message), '_blank', 'noopener');
   }
@@ -107,6 +109,7 @@ export function ProductDetailClient({ product, whatsappNumber, siteUrl }: Produc
       condition,
       installments: condition === 'parcelado' ? installments : undefined,
       installmentMax: maxInstallments,
+      isSeminovo: product.isSeminovo,
     });
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 2000);
@@ -176,7 +179,8 @@ export function ProductDetailClient({ product, whatsappNumber, siteUrl }: Produc
         {product.subtitle && <p className="text-text-muted">{product.subtitle}</p>}
 
         <div className="flex items-center gap-2 flex-wrap">
-          {product.badge && <Badge tone="green">{product.badge}</Badge>}
+          {product.isSeminovo && <Badge tone="neutral" className="text-text">Seminovo</Badge>}
+          {extraBadge(product) && <Badge tone="green">{extraBadge(product)}</Badge>}
           {product.priceFrom && <Badge tone="warning">Oferta</Badge>}
           {product.ratingCount > 0 && product.ratingAvg && (
             <span className="inline-flex items-center gap-1 text-sm text-text-muted">

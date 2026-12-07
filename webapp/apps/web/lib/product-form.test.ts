@@ -118,9 +118,15 @@ describe('toPayload', () => {
       pricePix: 299.9,
       priceTo: 311.4,
       isFeatured: false,
+      isSeminovo: false,
       status: 'published',
     });
     expect(payload).not.toHaveProperty('ordering');
+  });
+
+  it('sends the Seminovo tag, including when it is unchecked on an edit', () => {
+    expect(toPayload(filled({ isSeminovo: true }), 'create')).toMatchObject({ isSeminovo: true });
+    expect(toPayload(filled({ isSeminovo: false }), 'update')).toMatchObject({ isSeminovo: false });
   });
 
   it('sends null to really clear a field when updating', () => {

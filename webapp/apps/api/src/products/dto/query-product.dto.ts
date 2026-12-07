@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 
 export const PRODUCT_SORT_OPTIONS = ['relevance', 'price_asc', 'price_desc', 'name'] as const;
@@ -38,6 +38,12 @@ export class QueryProductDto {
   @Type(() => Boolean)
   @IsBoolean()
   featured?: boolean;
+
+  /** `true` lists only pre-owned items; otherwise the listing has only new ones. */
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  seminovo?: boolean;
 
   @IsOptional()
   @IsIn(PRODUCT_SORT_OPTIONS)

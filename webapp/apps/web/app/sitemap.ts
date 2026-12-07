@@ -13,14 +13,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/`, changeFrequency: 'daily', priority: 1 },
     { url: `${base}/produtos`, changeFrequency: 'daily', priority: 0.9 },
     { url: `${base}/ofertas`, changeFrequency: 'daily', priority: 0.8 },
+    { url: `${base}/seminovos`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${base}/reparos`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/sobre`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${base}/contato`, changeFrequency: 'monthly', priority: 0.5 },
   ];
 
-  const [categoryList, productList] = await Promise.all([
+  const [categoryList, productList, seminovoList] = await Promise.all([
     categories.list(),
     products.list({ pageSize: 48 }),
+    products.list({ seminovo: true, pageSize: 48 }),
   ]);
 
   const categoryRoutes: MetadataRoute.Sitemap = categoryList.map((c) => ({
@@ -29,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  const productRoutes: MetadataRoute.Sitemap = productList.items.map((p) => ({
+  const productRoutes: MetadataRoute.Sitemap = [...productList.items, ...seminovoList.items].map((p) => ({
     url: `${base}/produto/${p.slug}`,
     lastModified: p.updatedAt,
     changeFrequency: 'weekly',

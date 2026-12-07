@@ -13,7 +13,14 @@ interface ProductResultsProps {
   siteUrl: string;
   hasActiveFilters: boolean;
   buildPageHref: (page: number) => string;
+  /** Replaces the message shown when nothing is registered yet (no filters applied). */
+  emptyState?: { title: string; text: string };
 }
+
+const EMPTY_CATALOG = {
+  title: 'Nenhum produto disponível no momento',
+  text: 'Em breve novos produtos serão adicionados ao catálogo.',
+};
 
 export function ProductResults({
   items,
@@ -24,6 +31,7 @@ export function ProductResults({
   siteUrl,
   hasActiveFilters,
   buildPageHref,
+  emptyState = EMPTY_CATALOG,
 }: ProductResultsProps) {
   if (total === 0) {
     return (
@@ -32,12 +40,10 @@ export function ProductResults({
           <PackageSearch size={24} strokeWidth={1.5} />
         </span>
         <p className="font-heading text-lg font-semibold text-text">
-          {hasActiveFilters ? 'Nenhum resultado encontrado' : 'Nenhum produto disponível no momento'}
+          {hasActiveFilters ? 'Nenhum resultado encontrado' : emptyState.title}
         </p>
         <p className="text-sm text-text-muted max-w-sm">
-          {hasActiveFilters
-            ? 'Tente ajustar os filtros ou buscar por outro termo.'
-            : 'Em breve novos produtos serão adicionados ao catálogo.'}
+          {hasActiveFilters ? 'Tente ajustar os filtros ou buscar por outro termo.' : emptyState.text}
         </p>
       </div>
     );

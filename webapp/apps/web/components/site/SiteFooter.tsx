@@ -71,6 +71,9 @@ export async function SiteFooter() {
           <Link href="/ofertas" className="w-fit text-sm text-text-muted transition-colors hover:text-aki-green-400">
             Ofertas
           </Link>
+          <Link href="/seminovos" className="w-fit text-sm text-text-muted transition-colors hover:text-aki-green-400">
+            Seminovos
+          </Link>
         </div>
 
         <div className="flex flex-col gap-2">

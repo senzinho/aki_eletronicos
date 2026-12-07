@@ -42,6 +42,7 @@ const STATIC_LABELS: Record<string, string> = {
   '/': 'Início',
   '/produtos': 'Produtos',
   '/ofertas': 'Ofertas',
+  '/seminovos': 'Seminovos',
   '/reparos': 'Assistência técnica',
   '/montagem-de-pc': 'Montagem de PC',
   '/sobre': 'Sobre',

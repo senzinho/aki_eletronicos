@@ -18,7 +18,7 @@ const PUBLIC_INCLUDE = {
 const MANUAL_ORDER: Prisma.ProductOrderByWithRelationInput[] = [{ ordering: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }];
 
 /** Columns that can't be NULL: a `null` sent for them means "leave as is". */
-const NOT_NULLABLE = ['name', 'priceTo', 'status', 'isFeatured', 'installmentInterestFree'] as const;
+const NOT_NULLABLE = ['name', 'priceTo', 'status', 'isFeatured', 'isSeminovo', 'installmentInterestFree'] as const;
 
 const STALE_LIST_MESSAGE = 'A lista mudou desde que a página foi aberta. Recarregue e tente de novo.';
 
@@ -40,6 +40,8 @@ export class ProductsService {
 
     const where: Prisma.ProductWhereInput = {
       status: 'published',
+      // New and pre-owned items never share a listing.
+      isSeminovo: query.seminovo === true,
       ...(query.category ? { category: { slug: query.category } } : {}),
       ...(query.brand ? { brand: { slug: query.brand } } : {}),
       ...(query.featured ? { isFeatured: true } : {}),
@@ -100,10 +102,16 @@ export class ProductsService {
       where: {
         status: 'published',
         id: { not: product.id },
-        OR: [
-          product.brandId ? { brandId: product.brandId } : undefined,
-          product.categoryId ? { categoryId: product.categoryId } : undefined,
-        ].filter(Boolean) as Prisma.ProductWhereInput[],
+        isSeminovo: product.isSeminovo,
+        // The pre-owned stock is small: suggest any of it, not only the same brand or category.
+        ...(product.isSeminovo
+          ? {}
+          : {
+              OR: [
+                product.brandId ? { brandId: product.brandId } : undefined,
+                product.categoryId ? { categoryId: product.categoryId } : undefined,
+              ].filter(Boolean) as Prisma.ProductWhereInput[],
+            }),
       },
       include: PUBLIC_INCLUDE,
       orderBy: MANUAL_ORDER,

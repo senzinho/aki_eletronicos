@@ -60,6 +60,7 @@ export default async function ProdutoPage({ params }: PageProps) {
       priceCurrency: 'BRL',
       price: product.pricePix ?? product.priceTo,
       availability: 'https://schema.org/InStock',
+      itemCondition: product.isSeminovo ? 'https://schema.org/UsedCondition' : undefined,
     },
     ...(product.ratingCount > 0 && product.ratingAvg
       ? {
@@ -79,10 +80,11 @@ export default async function ProdutoPage({ params }: PageProps) {
           Início
         </Link>
         {' / '}
-        <Link href="/produtos" className="hover:text-text">
-          Produtos
+        <Link href={product.isSeminovo ? '/seminovos' : '/produtos'} className="hover:text-text">
+          {product.isSeminovo ? 'Seminovos' : 'Produtos'}
         </Link>
-        {product.category && (
+        {/* Category pages list only new items, so a pre-owned one doesn't link to them. */}
+        {product.category && !product.isSeminovo && (
           <>
             {' / '}
             <Link href={`/categoria/${product.category.slug}`} className="hover:text-text">
@@ -99,7 +101,7 @@ export default async function ProdutoPage({ params }: PageProps) {
       {related.length > 0 && (
         <section className="mt-20 border-t border-border pt-12">
           <Reveal>
-            <h2 className="section-title mb-6">Você também pode gostar</h2>
+            <h2 className="section-title mb-6">{product.isSeminovo ? 'Outros seminovos' : 'Você também pode gostar'}</h2>
           </Reveal>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {related.map((p, i) => (

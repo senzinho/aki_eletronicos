@@ -11,6 +11,7 @@ import { formatPrice } from '../../lib/format';
 import { assetUrl } from '../../lib/asset-url';
 import { buildSingleProductMessage, buildWhatsAppLink } from '../../lib/whatsapp';
 import { analytics } from '../../lib/api';
+import { extraBadge } from '../../lib/seminovos';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import type { Product } from '../../lib/types';
 
@@ -26,6 +27,7 @@ export function ProductCard({ product, whatsappNumber, siteUrl }: ProductCardPro
   // The Pix price is the base of every price; products saved before that only have `priceTo`.
   const pixPrice = Number(product.pricePix ?? product.priceTo);
 
+  const badge = extraBadge(product);
   const productUrl = `${siteUrl}/produto/${product.slug}`;
   const maxInstallments = installmentOptions(product.installmentMax).length;
   const cardCharge = chargeFor(pixPrice, 1, 'parcelado', maxInstallments);
@@ -39,6 +41,7 @@ export function ProductCard({ product, whatsappNumber, siteUrl }: ProductCardPro
       unitPricePix: pixPrice,
       condition: 'pix',
       productUrl,
+      isSeminovo: product.isSeminovo,
     }),
   );
 
@@ -59,9 +62,10 @@ export function ProductCard({ product, whatsappNumber, siteUrl }: ProductCardPro
             <span className="text-xs">Sem imagem</span>
           </div>
         )}
-        <div className="absolute left-3 top-3 flex flex-col gap-1.5">
+        <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+          {product.isSeminovo && <Badge tone="neutral" className="text-text">Seminovo</Badge>}
           {hasDiscount && <Badge tone="warning">Oferta</Badge>}
-          {product.badge && !hasDiscount && <Badge tone="green">{product.badge}</Badge>}
+          {badge && !hasDiscount && <Badge tone="green">{badge}</Badge>}
         </div>
       </Link>
 

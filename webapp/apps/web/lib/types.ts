@@ -54,6 +54,7 @@ export interface Product {
   ratingCount: number;
   isDemo: boolean;
   isFeatured: boolean;
+  isSeminovo: boolean;
   status: 'draft' | 'published';
   ordering: number;
   seoTitle: string | null;

@@ -27,6 +27,8 @@ export interface ProductFormValues {
   installmentNote: string;
   badge: string;
   isFeatured: boolean;
+  /** the "Seminovo" tag: the item is listed only on /seminovos */
+  isSeminovo: boolean;
   status: 'published' | 'draft';
   seoTitle: string;
   seoDescription: string;
@@ -74,6 +76,7 @@ export function toFormValues(product?: Product): ProductFormValues {
     installmentNote: product?.installmentNote ?? '',
     badge: product?.badge ?? '',
     isFeatured: product?.isFeatured ?? false,
+    isSeminovo: product?.isSeminovo ?? false,
     status: product?.status ?? 'published',
     seoTitle: product?.seoTitle ?? '',
     seoDescription: product?.seoDescription ?? '',
@@ -147,6 +150,7 @@ export function toPayload(v: ProductFormValues, mode: 'create' | 'update'): Reco
     installmentNote: text(v.installmentNote),
     badge: text(v.badge),
     isFeatured: v.isFeatured,
+    isSeminovo: v.isSeminovo,
     status: v.status,
     seoTitle: text(v.seoTitle),
     seoDescription: text(v.seoDescription),

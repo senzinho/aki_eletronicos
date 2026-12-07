@@ -132,6 +132,43 @@ describe('Products (e2e)', () => {
     });
   });
 
+  describe('seminovos', () => {
+    const slugs = async (url: string) => (await api().get(url).expect(200)).body.items.map((p: { slug: string }) => p.slug) as string[];
+
+    it('lists tagged items only on the pre-owned listing', async () => {
+      const used = await createProduct({ name: 'Aparelho usado xyz', isSeminovo: true, isFeatured: true, priceFrom: 20 });
+      const fresh = await createProduct({ name: 'Aparelho novo xyz' });
+
+      for (const url of ['/products?search=xyz', '/products?search=xyz&seminovo=false']) {
+        expect(await slugs(url)).toEqual([fresh.slug]);
+      }
+      for (const url of ['/products?featured=true&pageSize=48', '/products?onSale=true&pageSize=48']) {
+        expect(await slugs(url)).not.toContain(used.slug);
+      }
+      expect(await slugs('/products?search=xyz&seminovo=true')).toEqual([used.slug]);
+    });
+
+    it('only suggests pre-owned items next to a pre-owned one, and only new next to new', async () => {
+      const brand = await app.get(PrismaService).brand.findFirstOrThrow();
+      const used = await createProduct({ name: 'Usado A', isSeminovo: true, brandId: brand.id });
+      const otherUsed = await createProduct({ name: 'Usado B', isSeminovo: true });
+      const fresh = await createProduct({ name: 'Novo C', brandId: brand.id });
+
+      const related = async (slug: string) => (await api().get(`/products/${slug}`).expect(200)).body.related as { slug: string; isSeminovo: boolean }[];
+      const nextToUsed = await related(used.slug);
+      expect(nextToUsed.map((p) => p.slug)).toContain(otherUsed.slug);
+      expect(nextToUsed.every((p) => p.isSeminovo)).toBe(true);
+      expect((await related(fresh.slug)).every((p) => !p.isSeminovo)).toBe(true);
+    });
+
+    it('moves an item back to the catalogue when the tag is removed', async () => {
+      const p = await createProduct({ name: 'Volta ao catalogo qwv', isSeminovo: true });
+      await authed.patch(`/products/${p.id}`).send({ isSeminovo: false }).expect(200);
+      expect(await slugs('/products?search=qwv')).toEqual([p.slug]);
+      expect(await slugs('/products?search=qwv&seminovo=true')).toEqual([]);
+    });
+  });
+
   describe('ordem por arrastar', () => {
     it('puts each new product at the top of the list', async () => {
       const first = await createProduct({ name: 'Primeiro' });
@@ -147,6 +184,7 @@ describe('Products (e2e)', () => {
 
       const shop = await api().get('/products?pageSize=48').expect(200);
       const published = shop.body.items.map((p: { id: number }) => p.id);
+      expect(published.length).toBeGreaterThan(1);
       expect(published).toEqual(reversed.filter((id) => published.includes(id)));
 
       await authed.put('/products/order').send({ ids: original }).expect(200);

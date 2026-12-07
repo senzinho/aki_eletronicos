@@ -19,6 +19,7 @@ export interface CartItem {
   condition: PaymentCondition;
   installments?: number | null;
   installmentMax?: number | null;
+  isSeminovo?: boolean;
 }
 
 function itemKey(productId: number, variantId?: number | null): string {

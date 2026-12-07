@@ -32,6 +32,8 @@ interface ProductFormProps {
   actionsSlot?: HTMLElement | null;
   /** While set, saving waits and the button shows this text (e.g. photos still uploading). */
   busyLabel?: string;
+  /** Starts a new product with the "Seminovo" tag already checked. */
+  defaultSeminovo?: boolean;
 }
 
 type Field = keyof ProductFormValues;
@@ -54,9 +56,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function ProductForm({ brands, categories, product, onSubmit, submitLabel, actionsSlot, busyLabel }: ProductFormProps) {
+export function ProductForm({ brands, categories, product, onSubmit, submitLabel, actionsSlot, busyLabel, defaultSeminovo }: ProductFormProps) {
   const formId = useId();
-  const [values, setValues] = useState<ProductFormValues>(() => toFormValues(product));
+  const [values, setValues] = useState<ProductFormValues>(() => ({
+    ...toFormValues(product),
+    ...(!product && defaultSeminovo ? { isSeminovo: true } : {}),
+  }));
   const [savedValues, setSavedValues] = useState(values);
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -231,6 +236,27 @@ export function ProductForm({ brands, categories, product, onSubmit, submitLabel
       </Section>
 
       <Section title="Organização">
+        <label
+          className={clsx(
+            'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors',
+            values.isSeminovo ? 'border-aki-green-500 bg-aki-green-500/10' : 'border-border hover:border-aki-green-500/50',
+          )}
+        >
+          <input
+            id="isSeminovo"
+            type="checkbox"
+            checked={values.isSeminovo}
+            onChange={(e) => set('isSeminovo', e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-aki-green-500"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm font-semibold text-text">Tag Seminovo</span>
+            <span className="text-xs text-text-muted">
+              Marque se o aparelho é usado. Ele aparece somente na página Seminovos, e não no catálogo, nas ofertas nem na
+              página inicial.
+            </span>
+          </span>
+        </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <Select id="brandId" name="brandId" label="Marca" value={values.brandId} onChange={(e) => set('brandId', e.target.value)}>
             <option value="">—</option>

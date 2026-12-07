@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PageHeader } from '../../../../../components/admin/PageHeader';
@@ -10,8 +10,10 @@ import { errorMessages } from '../../../../../lib/api-errors';
 import { brands, categories, products } from '../../../../../lib/api';
 import type { Brand, Category } from '../../../../../lib/types';
 
-export default function NovoProdutoPage() {
+export default function NovoProdutoPage({ searchParams }: { searchParams: Promise<{ seminovo?: string }> }) {
   const router = useRouter();
+  // The "Cadastrar seminovo" button on the Seminovos screen opens the form with the tag checked.
+  const seminovo = use(searchParams).seminovo === '1';
   const [brandList, setBrandList] = useState<Brand[]>([]);
   const [categoryList, setCategoryList] = useState<Category[]>([]);
   const [loadError, setLoadError] = useState('');
@@ -28,7 +30,10 @@ export default function NovoProdutoPage() {
 
   return (
     <div>
-      <PageHeader title="Novo produto" description="Passo 1 de 2: dados do produto. Na próxima tela você envia as fotos e variantes." />
+      <PageHeader
+        title={seminovo ? 'Novo seminovo' : 'Novo produto'}
+        description="Passo 1 de 2: dados do produto. Na próxima tela você envia as fotos e variantes."
+      />
       <Link href="/admin/produtos" className="mb-4 inline-block text-sm text-text-muted hover:text-text">
         ← Voltar para produtos
       </Link>
@@ -42,6 +47,7 @@ export default function NovoProdutoPage() {
           brands={brandList}
           categories={categoryList}
           submitLabel="Criar produto"
+          defaultSeminovo={seminovo}
           onSubmit={async (data) => {
             const created = await products.create(data);
             router.push(`/admin/produtos/${created.id}?criado=1`);

@@ -25,6 +25,7 @@ const IMAGE_KEYS = [
   'about_video_poster',
   'ofertas_banner_topo',
   'ofertas_banner_produtos',
+  'seminovos_imagem',
 ];
 const VIDEO_KEYS = ['hero_video', 'about_video'];
 

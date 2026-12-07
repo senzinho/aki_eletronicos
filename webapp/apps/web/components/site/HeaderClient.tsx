@@ -18,6 +18,7 @@ const NAV_LINKS = [
   { href: '/', label: 'Início' },
   { href: '/produtos', label: 'Produtos' },
   { href: '/ofertas', label: 'Ofertas' },
+  { href: '/seminovos', label: 'Seminovos' },
   { href: '/reparos', label: 'Assistência técnica' },
   { href: '/montagem-de-pc', label: 'Montagem de PC' },
   { href: '/sobre', label: 'Sobre' },
@@ -69,13 +70,14 @@ export function HeaderClient({ companyName, logoPath, whatsappNumber }: HeaderCl
       <div className="mx-auto flex h-20 max-w-[1200px] items-center gap-4 px-4 sm:px-6">
         <Logo logoPath={logoPath} companyName={companyName} />
 
-        <nav aria-label="Navegação principal" className="hidden xl:flex items-center gap-5 ml-4">
+        {/* Eight links, logo and actions must fit the 1200px row: keep the spacing and type compact. */}
+        <nav aria-label="Navegação principal" className="hidden xl:flex items-center gap-4">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               className={clsx(
-                'relative whitespace-nowrap text-base font-medium transition-colors hover:text-aki-green-400 py-1',
+                'relative whitespace-nowrap text-sm font-medium transition-colors hover:text-aki-green-400 py-1',
                 'after:absolute after:left-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-aki-green-400 after:transition-all after:duration-300',
                 pathname === link.href ? 'text-aki-green-400 after:w-full' : 'text-text-muted after:w-0 hover:after:w-full',
               )}
@@ -112,7 +114,9 @@ export function HeaderClient({ companyName, logoPath, whatsappNumber }: HeaderCl
             className={clsx(buttonStyles('whatsapp', 'sm', 'gap-1.5'), 'hidden shrink-0 sm:inline-flex')}
           >
             <WhatsAppIcon size={15} />
-            Falar no WhatsApp
+            <span>
+              <span className="xl:hidden">Falar no </span>WhatsApp
+            </span>
           </a>
 
           <button

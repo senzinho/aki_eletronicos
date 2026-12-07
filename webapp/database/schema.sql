@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS products (
     rating_count INT UNSIGNED NOT NULL DEFAULT 0,
     is_demo TINYINT(1) NOT NULL DEFAULT 0,
     is_featured TINYINT(1) NOT NULL DEFAULT 0,
+    is_seminovo TINYINT(1) NOT NULL DEFAULT 0,
     status ENUM('draft','published') NOT NULL DEFAULT 'published',
     ordering INT NOT NULL DEFAULT 0,
     seo_title VARCHAR(180) NULL,
