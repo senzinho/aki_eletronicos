@@ -70,18 +70,32 @@ export default async function HomePage() {
         <div className="absolute inset-0">
           <div className="h-full w-full bg-gradient-to-br from-surface-1 via-bg to-surface-2" />
           <div className="animate-aurora pointer-events-none absolute -top-1/3 left-1/4 h-[60%] w-[60%] rounded-full bg-aki-green-500/20 blur-[90px]" />
-          {heroVideo && (
-            <div className="absolute inset-0">
-              <HeroVideo src={heroVideo} poster={heroPoster ?? undefined} />
-            </div>
-          )}
-          {/* Darken only behind the text column so the video stays bright on the rest of the frame */}
-          <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/50 to-transparent lg:to-bg/5" />
+        </div>
+
+        {/* Phones and tablets give the video a band of its own: behind the text, a tall screen cropped away the
+            animation, which sits on the right of the frame (74.5% across, so that point is centred here; the
+            frame around it is black). From lg up the video is the background. */}
+        {heroVideo && (
+          <div className="relative aspect-[4/3] max-h-[60vh] w-full overflow-hidden bg-black lg:absolute lg:inset-0 lg:aspect-auto lg:max-h-none lg:bg-transparent">
+            <HeroVideo
+              src={heroVideo}
+              poster={heroPoster ?? undefined}
+              fit="object-cover max-lg:absolute max-lg:left-1/2 max-lg:top-0 max-lg:aspect-video max-lg:w-auto max-lg:max-w-none max-lg:-translate-x-[74.5%]"
+            />
+          </div>
+        )}
+        {/* Darken only behind the text column so the video stays bright on the rest of the frame */}
+        <div className="pointer-events-none absolute inset-0 hidden lg:block">
+          <div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/50 to-bg/5" />
           <div className="absolute inset-0 bg-gradient-to-t from-bg/80 via-transparent to-transparent" />
         </div>
 
-        <div className="relative mx-auto flex min-h-[600px] sm:min-h-[680px] lg:min-h-[760px] max-w-[1200px] flex-col justify-center gap-6 px-4 py-24 sm:px-6">
-          <h1 className="animate-hero-in max-w-xl font-heading text-5xl font-extrabold leading-[1.02] tracking-[-0.04em] text-text sm:text-6xl">
+        <div
+          className={`relative mx-auto flex max-w-[1200px] flex-col justify-center gap-6 px-4 sm:px-6 lg:min-h-[760px] lg:py-24 ${
+            heroVideo ? 'max-lg:gap-4 max-lg:py-8' : 'min-h-[600px] py-24 sm:min-h-[680px]'
+          }`}
+        >
+          <h1 className="animate-hero-in max-w-xl font-heading text-4xl font-extrabold leading-[1.02] tracking-[-0.04em] text-text sm:text-6xl">
             Seu próximo dispositivo está aqui.
           </h1>
           <p className="animate-hero-in max-w-md text-base text-text-muted sm:text-lg" style={{ animationDelay: '180ms' }}>
