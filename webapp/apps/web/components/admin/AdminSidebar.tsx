@@ -22,6 +22,8 @@ import type { AdminInfo } from '../../lib/types';
 
 const NAV = [
   { href: '/admin', label: 'Visão geral', exact: true, icon: LayoutGrid },
+  // CRM: painel de outro sistema, com login próprio; abre em outra aba
+  { href: 'https://agente.htintelligence.com.br/painel/', label: 'CRM', icon: ExternalLink, external: true },
   { href: '/admin/produtos', label: 'Produtos', icon: Package },
   { href: '/admin/seminovos', label: 'Seminovos', icon: Recycle },
   { href: '/admin/marcas', label: 'Marcas', icon: Tags },
@@ -56,17 +58,23 @@ export function AdminSidebar({ admin }: { admin: AdminInfo }) {
         {NAV.map((item) => {
           const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
           const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={clsx(
-                'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors md:py-2.5',
-                active ? 'bg-aki-green-500/15 text-aki-green-400' : 'text-text-muted hover:bg-surface-2 hover:text-text',
-              )}
-            >
+          const className = clsx(
+            'flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors md:py-2.5',
+            active ? 'bg-aki-green-500/15 text-aki-green-400' : 'text-text-muted hover:bg-surface-2 hover:text-text',
+          );
+          const content = (
+            <>
               <Icon size={16} strokeWidth={1.8} className="shrink-0" />
               {item.label}
+            </>
+          );
+          return item.external ? (
+            <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" className={className}>
+              {content}
+            </a>
+          ) : (
+            <Link key={item.href} href={item.href} className={className}>
+              {content}
             </Link>
           );
         })}
