@@ -144,31 +144,34 @@ export function HeaderClient({ companyName, logoPath, whatsappNumber }: HeaderCl
           menuOpen ? 'grid-rows-[1fr] border-opacity-100' : 'grid-rows-[0fr] border-opacity-0',
         )}
       >
-        <div className="min-h-0 px-4 py-4">
-          <ul className="flex flex-col gap-1">
-            {NAV_LINKS.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className={clsx(
-                    'block rounded-lg px-3 py-2.5 text-base font-medium transition-colors',
-                    pathname === link.href ? 'bg-surface-2 text-aki-green-400' : 'text-text hover:bg-surface-2',
-                  )}
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noopener"
-            className={clsx(buttonStyles('whatsapp', 'md', 'gap-1.5'), 'mt-3 w-full sm:hidden')}
-          >
-            <WhatsAppIcon size={16} />
-            Falar no WhatsApp
-          </a>
+        {/* The collapsing row must have no padding of its own, or a closed menu keeps showing a strip. */}
+        <div className="min-h-0 overflow-hidden">
+          <div className="px-4 py-4">
+            <ul className="flex flex-col gap-1">
+              {NAV_LINKS.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className={clsx(
+                      'block rounded-lg px-3 py-2.5 text-base font-medium transition-colors',
+                      pathname === link.href ? 'bg-surface-2 text-aki-green-400' : 'text-text hover:bg-surface-2',
+                    )}
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener"
+              className={clsx(buttonStyles('whatsapp', 'md', 'gap-1.5'), 'mt-3 w-full sm:hidden')}
+            >
+              <WhatsAppIcon size={16} />
+              Falar no WhatsApp
+            </a>
+          </div>
         </div>
       </nav>
 
