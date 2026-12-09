@@ -13,21 +13,19 @@ interface HeroVideoProps {
 }
 
 /**
- * Background video, paused automatically when scrolled out of view to avoid
- * burning CPU/battery on a loop no one sees. By default it is already in the
- * server HTML, so it starts as soon as the page arrives — pass `lazy` for a
- * below-the-fold video that should only start loading/playing once the viewer
- * actually scrolls to it (and not at all if they asked for reduced motion).
+ * Background video: starts by itself whenever it is on screen and pauses when scrolled
+ * out of view, to avoid burning CPU/battery on a loop no one sees. By default it is
+ * already in the server HTML, so it starts as soon as the page arrives — pass `lazy`
+ * for a below-the-fold video that should only start loading once the viewer actually
+ * scrolls to it. Phones set to reduce motion play it too: the shop wants it automatic.
  */
 export function HeroVideo({ src, poster, lazy = false, fit = 'object-cover' }: HeroVideoProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [shouldLoad, setShouldLoad] = useState(!lazy);
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (!lazy || shouldLoad) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const el = containerRef.current;
     if (!el) return;
 
@@ -87,18 +85,16 @@ export function HeroVideo({ src, poster, lazy = false, fit = 'object-cover' }: H
 
   return (
     <div ref={containerRef} className="h-full w-full">
+      {/* Never hidden while loading: a phone that holds autoplay back must still show the poster or its play button. */}
       <video
         ref={videoRef}
-        className={clsx('h-full w-full transition-opacity duration-700', fit)}
-        // A lazy video fades in once it can play; the first one must show at once (poster included).
-        style={{ opacity: !lazy || ready ? 0.9 : 0 }}
+        className={clsx('h-full w-full opacity-90', fit)}
         autoPlay
         muted
         loop
         playsInline
         preload="auto"
         poster={poster}
-        onCanPlay={() => setReady(true)}
       >
         <source src={src} type="video/mp4" />
       </video>
