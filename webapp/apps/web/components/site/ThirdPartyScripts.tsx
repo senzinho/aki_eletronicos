@@ -1,8 +1,11 @@
 import Script from 'next/script';
+import { cleanGoogleTagId } from '../../lib/google-tag';
 
 interface ThirdPartyScriptsProps {
   gtmId?: string;
   ga4Id?: string;
+  /** Google Ads tag ID (AW-…); the layout resolves the default, see lib/google-tag.ts. */
+  adsId?: string;
   customHead?: string;
 }
 
@@ -12,13 +15,11 @@ interface ThirdPartyScriptsProps {
  * custom_scripts_head is pasted admin HTML, rendered as-is so inline <script>
  * tags inside it execute as part of normal HTML parsing.
  */
-// Google Ads conversion tag (account AW-310365644). Fixed in code on purpose so it
-// keeps loading even when the settings API is briefly unreachable (mid-redeploy).
-const GOOGLE_ADS_ID = 'AW-310365644';
-
-export function ThirdPartyScripts({ gtmId, ga4Id, customHead }: ThirdPartyScriptsProps) {
+export function ThirdPartyScripts({ gtmId, ga4Id, adsId, customHead }: ThirdPartyScriptsProps) {
   // One gtag.js loader for every Google tag ID (Ads + optional GA4), each with its own config.
-  const gtagIds = Array.from(new Set([GOOGLE_ADS_ID, ga4Id].filter((id): id is string => Boolean(id))));
+  const gtagIds = Array.from(
+    new Set([cleanGoogleTagId(adsId), cleanGoogleTagId(ga4Id)].filter((id): id is string => Boolean(id))),
+  );
   const gtagConfigs = gtagIds.map((id) => `gtag('config', '${id}');`).join(' ');
   return (
     <>
@@ -27,11 +28,14 @@ export function ThirdPartyScripts({ gtmId, ga4Id, customHead }: ThirdPartyScript
           {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtmId}');`}
         </Script>
       )}
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${gtagIds[0]}`} strategy="afterInteractive" />
-      <Script id="google-tag" strategy="afterInteractive">
-        {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); ${gtagConfigs}`}
-      </Script>
-
+      {gtagIds.length > 0 && (
+        <>
+          <Script src={`https://www.googletagmanager.com/gtag/js?id=${gtagIds[0]}`} strategy="afterInteractive" />
+          <Script id="google-tag" strategy="afterInteractive">
+            {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); ${gtagConfigs}`}
+          </Script>
+        </>
+      )}
       {customHead && (
         // eslint-disable-next-line react/no-danger
         <div dangerouslySetInnerHTML={{ __html: customHead }} />

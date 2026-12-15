@@ -219,6 +219,7 @@ INSERT INTO site_settings (setting_key, setting_value) VALUES
 ('og_image', ''),
 ('gtm_id', ''),
 ('ga4_id', ''),
+('google_ads_id', 'AW-310365644'),
 ('custom_scripts_head', ''),
 ('custom_scripts_body', '');
 

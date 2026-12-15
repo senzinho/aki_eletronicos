@@ -6,6 +6,7 @@ import { Card } from '../../../../components/ui/Card';
 import { Input, Textarea } from '../../../../components/ui/Field';
 import { buttonStyles } from '../../../../components/ui/button-styles';
 import { settings as settingsApi } from '../../../../lib/api';
+import { DEFAULT_GOOGLE_ADS_ID } from '../../../../lib/google-tag';
 import type { SiteSettings } from '../../../../lib/types';
 
 export default function IntegracoesPage() {
@@ -31,6 +32,7 @@ export default function IntegracoesPage() {
     const payload = {
       gtm_id: String(form.get('gtm_id') ?? ''),
       ga4_id: String(form.get('ga4_id') ?? ''),
+      google_ads_id: String(form.get('google_ads_id') ?? '').trim(),
       google_site_verification: String(form.get('google_site_verification') ?? ''),
       custom_scripts_head: String(form.get('custom_scripts_head') ?? ''),
       custom_scripts_body: String(form.get('custom_scripts_body') ?? ''),
@@ -50,7 +52,7 @@ export default function IntegracoesPage() {
     <div>
       <PageHeader
         title="Integrações"
-        description="Google Tag Manager, GA4 e scripts de terceiros (ex: widget de IA). Esses scripts são carregados apenas no site público, nunca no admin."
+        description="Google Tag Manager, GA4, Google Ads e scripts de terceiros (ex: widget de IA). Esses scripts são carregados apenas no site público, nunca no admin."
       />
 
       <form onSubmit={onSubmit} className="flex flex-col gap-6 max-w-2xl">
@@ -70,6 +72,14 @@ export default function IntegracoesPage() {
             placeholder="G-XXXXXXXXXX"
             hint="Preencha somente se não estiver usando o GA4 via GTM, para evitar contagem duplicada."
             defaultValue={values.ga4_id ?? ''}
+          />
+          <Input
+            id="google_ads_id"
+            name="google_ads_id"
+            label="Google Ads — ID da tag do Google"
+            placeholder="AW-XXXXXXXXX"
+            hint="Em Google Ads > Metas > Conversões > Configurar tag, copie o ID que começa com AW-. Carrega em todas as páginas públicas (nunca no admin). Deixe vazio para desligar. Se esse ID já estiver dentro do Tag Manager acima, apague aqui para não contar duas vezes."
+            defaultValue={values.google_ads_id ?? DEFAULT_GOOGLE_ADS_ID}
           />
         </Card>
 

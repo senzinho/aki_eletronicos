@@ -7,6 +7,7 @@ import { PageViewTracker } from '../../components/site/PageViewTracker';
 import { CustomBodyScripts, GtmNoscript, ThirdPartyScripts } from '../../components/site/ThirdPartyScripts';
 import { settings } from '../../lib/api';
 import { assetUrl } from '../../lib/asset-url';
+import { DEFAULT_GOOGLE_ADS_ID } from '../../lib/google-tag';
 
 // Settings/products come from the admin-managed API, so pages here should
 // always reflect live data (and this avoids needing a reachable API at build time).
@@ -34,7 +35,13 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
 
   return (
     <>
-      <ThirdPartyScripts gtmId={s.gtm_id || undefined} ga4Id={s.ga4_id || undefined} customHead={s.custom_scripts_head || undefined} />
+      <ThirdPartyScripts
+        gtmId={s.gtm_id || undefined}
+        ga4Id={s.ga4_id || undefined}
+        // Never saved (or API unreachable) -> default tag; saved empty -> Ads tag off.
+        adsId={s.google_ads_id ?? DEFAULT_GOOGLE_ADS_ID}
+        customHead={s.custom_scripts_head || undefined}
+      />
       <GtmNoscript gtmId={s.gtm_id || undefined} />
       <PromoBar />
       <SiteHeader />
