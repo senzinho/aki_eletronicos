@@ -28,7 +28,7 @@ export default async function SobrePage() {
       <div className="mx-auto max-w-[1200px] px-4 pt-16 sm:px-6">
         <div className="grid items-center gap-10 md:grid-cols-2">
           <Reveal className="reveal-left">
-            <h1 className="section-title section-title--xl mb-5 sm:text-4xl">Conheça a Aki Eletrônicos</h1>
+            <h1 className="section-title section-title--xl mb-5 sm:text-4xl">Conheça a AKI</h1>
             <p className="text-text-muted leading-relaxed mb-4">
               Somos especialistas em assistência técnica de celulares e informática, oferecendo serviços ágeis,
               confiáveis e de alta qualidade. Trabalhamos com diversas marcas, incluindo Xiaomi, iPhone, JBL,
