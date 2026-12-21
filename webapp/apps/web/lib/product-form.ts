@@ -23,6 +23,8 @@ export interface ProductFormValues {
   priceFrom: string;
   /** What the shop wants to receive (net). Every card price is calculated from it. */
   pricePix: string;
+  /** units on hand; empty = not informed */
+  stock: string;
   installmentMax: string;
   installmentNote: string;
   badge: string;
@@ -72,6 +74,7 @@ export function toFormValues(product?: Product): ProductFormValues {
     priceFrom: formatMoneyInput(product?.priceFrom),
     // Products saved before the Pix-first pricing may only have the old price: the site treats it as the Pix price.
     pricePix: formatMoneyInput(product?.pricePix ?? product?.priceTo),
+    stock: String(product?.stock ?? ''),
     installmentMax: product?.installmentMax ? String(product.installmentMax) : '',
     installmentNote: product?.installmentNote ?? '',
     badge: product?.badge ?? '',
@@ -100,6 +103,8 @@ export function validateProduct(v: ProductFormValues): ProductFieldErrors {
   else if (Number.isNaN(pix)) errors.pricePix = invalidMoney;
   else if (cardPriceFromPix(pix) > MAX_PRICE) errors.pricePix = 'Valor alto demais: com a taxa do cartão passa de R$ 99.999.999,99.';
   if (Number.isNaN(parseMoney(v.priceFrom))) errors.priceFrom = invalidMoney;
+
+  if (v.stock.trim() && !/^\d{1,6}$/.test(v.stock.trim())) errors.stock = 'Use um número inteiro, de 0 a 999999.';
 
   if (v.installmentMax.trim()) {
     const n = Number(v.installmentMax);
@@ -146,6 +151,7 @@ export function toPayload(v: ProductFormValues, mode: 'create' | 'update'): Reco
     // sorting and filtering by price keep working. The other card prices are calculated when shown.
     priceTo: cardPriceFromPix(pix),
     pricePix: pix,
+    stock: v.stock.trim() ? Number(v.stock) : empty,
     installmentMax: v.installmentMax.trim() ? Number(v.installmentMax) : empty,
     installmentNote: text(v.installmentNote),
     badge: text(v.badge),

@@ -32,7 +32,7 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
       }}
       aria-label={title}
       className={clsx(
-        'w-[min(560px,92vw)] rounded-2xl border border-border bg-surface-2 p-0 text-text backdrop:bg-black/70',
+        'm-auto w-[min(560px,92vw)] rounded-2xl border border-border bg-surface-2 p-0 text-text backdrop:bg-black/70',
         'open:animate-[modal-in_180ms_ease-out]',
         className,
       )}

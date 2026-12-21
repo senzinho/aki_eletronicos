@@ -111,6 +111,14 @@ describe('toFormValues', () => {
 });
 
 describe('toPayload', () => {
+  it('sends the stock as a number, keeping zero, and clears it when emptied', () => {
+    expect(toPayload(filled({ stock: '34' }), 'create')).toMatchObject({ stock: 34 });
+    expect(toPayload(filled({ stock: '0' }), 'update')).toMatchObject({ stock: 0 });
+    expect(toPayload(filled({ stock: '' }), 'update')).toMatchObject({ stock: null });
+    expect(validateProduct(filled({ stock: '-1' })).stock).toBeDefined();
+    expect(validateProduct(filled({ stock: '2,5' })).stock).toBeDefined();
+  });
+
   it('leaves empty optional fields out when creating and never sends ordering', () => {
     const payload = JSON.parse(JSON.stringify(toPayload(filled({ priceFrom: '' }), 'create')));
     expect(payload).toEqual({

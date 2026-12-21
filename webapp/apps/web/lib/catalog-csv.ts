@@ -22,7 +22,7 @@ const cell = (value: string) => (/[;"\r\n]/.test(value) ? `"${value.replace(/"/g
 
 /**
  * The products as a CSV in the model's format: `;` between columns, comma for cents and a BOM
- * so Excel reads the accents. `estoque` stays empty because the site doesn't track stock.
+ * so Excel reads the accents. `estoque` is empty for products without a quantity informed.
  */
 export function buildCatalogCsv(products: Product[], siteUrl: string): string {
   const rows = products.map((p) => [
@@ -31,7 +31,7 @@ export function buildCatalogCsv(products: Product[], siteUrl: string): string {
     oneLine(p.category?.name),
     // The Pix price is the one typed in the admin; card prices are derived from it.
     Number(p.pricePix ?? p.priceTo).toFixed(2).replace('.', ','),
-    '',
+    String(p.stock ?? ''),
     details(p),
     p.status === 'published' ? 'sim' : 'não',
     // Drafts have no public page to link to.

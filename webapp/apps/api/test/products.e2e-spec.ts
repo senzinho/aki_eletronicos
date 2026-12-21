@@ -60,6 +60,27 @@ describe('Products (e2e)', () => {
     await api().delete('/products/1/main-image').expect(401);
   });
 
+  describe('estoque', () => {
+    it('is saved, shown to the admin only and can be cleared', async () => {
+      const p = await createProduct({ name: 'Com estoque', stock: 0 });
+      expect((await detail(p.id)).stock).toBe(0);
+      await authed.patch(`/products/${p.id}`).send({ stock: 34 }).expect(200);
+      expect((await detail(p.id)).stock).toBe(34);
+
+      const page = (await api().get(`/products/${p.slug}`).expect(200)).body;
+      const listing = (await api().get('/products?pageSize=48').expect(200)).body.items;
+      for (const product of [page.product, ...page.related, ...listing]) expect(product).not.toHaveProperty('stock');
+
+      await authed.patch(`/products/${p.id}`).send({ stock: null }).expect(200);
+      expect((await detail(p.id)).stock).toBeNull();
+    });
+
+    it('rejects negative and broken quantities', async () => {
+      await authed.post('/products').send({ name: 'x', priceTo: 1, stock: -1 }).expect(400);
+      await authed.post('/products').send({ name: 'x', priceTo: 1, stock: 1.5 }).expect(400);
+    });
+  });
+
   describe('cadastro (regressão do bug de produção)', () => {
     it('explains in Portuguese why a long subtitle is rejected', async () => {
       const res = await authed.post('/products').send({ name: 'Relógio', priceTo: 1, subtitle: 'x'.repeat(230) }).expect(400);

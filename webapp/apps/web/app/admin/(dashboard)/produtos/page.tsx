@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Download } from 'lucide-react';
+import { ExportProductsModal } from '../../../../components/admin/ExportProductsModal';
 import { PageHeader } from '../../../../components/admin/PageHeader';
 import { ProductOrderBoard } from '../../../../components/admin/ProductOrderBoard';
 import { useToast } from '../../../../components/admin/useToast';
@@ -15,6 +16,7 @@ import type { Product } from '../../../../lib/types';
 export default function ProdutosAdminPage() {
   const [items, setItems] = useState<Product[] | null>(null);
   const [error, setError] = useState('');
+  const [exporting, setExporting] = useState(false);
   const { toast, show } = useToast();
 
   const load = useCallback(
@@ -53,11 +55,7 @@ export default function ProdutosAdminPage() {
           <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
-              onClick={() => {
-                if (!items) return;
-                downloadCatalogCsv(items);
-                show(items.length === 1 ? '1 produto exportado.' : `${items.length} produtos exportados.`);
-              }}
+              onClick={() => setExporting(true)}
               disabled={!items?.length}
               className={buttonStyles('secondary', 'sm')}
             >
@@ -81,6 +79,18 @@ export default function ProdutosAdminPage() {
       )}
 
       {items ? <ProductOrderBoard products={items} onReload={async () => { await load(); }} notify={show} /> : !error && <p className="text-sm text-text-muted">Carregando…</p>}
+      {items && (
+        <ExportProductsModal
+          open={exporting}
+          onClose={() => setExporting(false)}
+          products={items}
+          onExport={(selected) => {
+            downloadCatalogCsv(selected);
+            setExporting(false);
+            show(selected.length === 1 ? '1 produto exportado.' : `${selected.length} produtos exportados.`);
+          }}
+        />
+      )}
       {toast}
     </div>
   );

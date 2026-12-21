@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS products (
     price_from DECIMAL(10,2) NULL,
     price_to DECIMAL(10,2) NOT NULL,
     price_pix DECIMAL(10,2) NULL,
+    stock INT UNSIGNED NULL,
     installment_max INT UNSIGNED NULL,
     installment_interest_free TINYINT(1) NOT NULL DEFAULT 1,
     installment_note VARCHAR(160) NULL,

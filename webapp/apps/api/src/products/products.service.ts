@@ -14,6 +14,9 @@ const PUBLIC_INCLUDE = {
   images: { orderBy: [{ ordering: 'asc' as const }, { id: 'asc' as const }] },
 };
 
+/** Columns the storefront must not receive. */
+const PUBLIC_OMIT = { stock: true } as const;
+
 /** The manual order set by drag and drop; newest first breaks ties. */
 const MANUAL_ORDER: Prisma.ProductOrderByWithRelationInput[] = [{ ordering: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }];
 
@@ -81,6 +84,7 @@ export class ProductsService {
         skip: (page - 1) * pageSize,
         take: pageSize,
         include: PUBLIC_INCLUDE,
+        omit: PUBLIC_OMIT,
       }),
       this.prisma.product.count({ where }),
     ]);
@@ -91,6 +95,7 @@ export class ProductsService {
   async findBySlug(slug: string) {
     const product = await this.prisma.product.findFirst({
       where: { slug, status: 'published' },
+      omit: PUBLIC_OMIT,
       include: {
         ...PUBLIC_INCLUDE,
         variants: { orderBy: { ordering: 'asc' } },
@@ -114,6 +119,7 @@ export class ProductsService {
             }),
       },
       include: PUBLIC_INCLUDE,
+      omit: PUBLIC_OMIT,
       orderBy: MANUAL_ORDER,
       take: 4,
     });

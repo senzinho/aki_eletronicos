@@ -65,6 +65,14 @@ export class CreateProductDto {
   @Max(MAX_PRICE, price('Preço no Pix'))
   pricePix?: number | null;
 
+  /** Units on hand; null = not informed. Only the admin sees it. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Estoque: informe um número inteiro.' })
+  @Min(0, { message: 'Estoque: o mínimo é 0.' })
+  @Max(999999, { message: 'Estoque: o máximo é 999999.' })
+  stock?: number | null;
+
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'Parcelas: informe um número inteiro.' })

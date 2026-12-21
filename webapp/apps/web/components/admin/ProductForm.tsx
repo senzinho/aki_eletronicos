@@ -257,6 +257,20 @@ export function ProductForm({ brands, categories, product, onSubmit, submitLabel
             </span>
           </span>
         </label>
+        <Input
+          id="stock"
+          name="stock"
+          label="Estoque (unidades)"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          hint="Opcional. Só aparece no painel e no CSV exportado."
+          value={values.stock}
+          error={errorFor('stock')}
+          aria-invalid={Boolean(errorFor('stock'))}
+          onChange={(e) => set('stock', e.target.value)}
+          onBlur={() => setTouched((t) => ({ ...t, stock: true }))}
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <Select id="brandId" name="brandId" label="Marca" value={values.brandId} onChange={(e) => set('brandId', e.target.value)}>
             <option value="">—</option>

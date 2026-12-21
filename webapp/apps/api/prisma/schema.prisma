@@ -68,6 +68,7 @@ model Product {
   priceFrom                Decimal?        @map("price_from") @db.Decimal(10, 2)
   priceTo                  Decimal         @map("price_to") @db.Decimal(10, 2)
   pricePix                 Decimal?        @map("price_pix") @db.Decimal(10, 2)
+  stock                    Int?            @db.UnsignedInt
   installmentMax           Int?            @map("installment_max")
   installmentInterestFree  Boolean         @default(true) @map("installment_interest_free")
   installmentNote          String?         @map("installment_note") @db.VarChar(160)

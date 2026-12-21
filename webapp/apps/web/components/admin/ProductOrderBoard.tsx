@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import clsx from 'clsx';
 import {
@@ -27,14 +26,15 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowUpToLine, Check, GripVertical, ImageOff, LayoutGrid, List, Loader2, Pencil, Search, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowUpToLine, Check, GripVertical, LayoutGrid, List, Loader2, Pencil, Search, TriangleAlert, Undo2 } from 'lucide-react';
 import { ConfirmButton } from './ConfirmButton';
+import { ProductThumb } from './ProductThumb';
 import { Badge } from '../ui/Badge';
-import { assetUrl } from '../../lib/asset-url';
 import { errorMessages } from '../../lib/api-errors';
 import { ApiError, products } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { LatestSaver } from '../../lib/latest-saver';
+import { matchesSearch } from '../../lib/product-search';
 import type { Product } from '../../lib/types';
 
 type View = 'list' | 'grid';
@@ -60,17 +60,9 @@ const INSTRUCTIONS: ScreenReaderInstructions = {
   draggable: 'Para reordenar, aperte espaço, use as setas para mover e aperte espaço de novo para soltar. Esc cancela.',
 };
 
-function Thumb({ product, size }: { product: Product; size: string }) {
-  const src = assetUrl(product.mainImage ?? product.images[0]?.image ?? null);
-  return src ? (
-    <Image src={src} alt="" fill sizes={size} className="pointer-events-none object-contain p-1.5" />
-  ) : (
-    <ImageOff size={18} className="absolute inset-0 m-auto text-text-muted" />
-  );
-}
-
 function Meta({ product }: { product: Product }) {
-  return <>{[product.brand?.name, product.category?.name].filter(Boolean).join(' · ') || 'Sem marca/categoria'}</>;
+  const stock = product.stock == null ? null : `Estoque: ${product.stock}`;
+  return <>{[product.brand?.name, product.category?.name, stock].filter(Boolean).join(' · ') || 'Sem marca/categoria'}</>;
 }
 
 interface ItemProps {
@@ -151,7 +143,7 @@ function Row(props: ItemProps) {
       <Handle product={product} ref={setActivatorNodeRef} attributes={attributes} listeners={listeners} disabled={dragDisabled} />
       <span className="w-7 shrink-0 text-center font-heading text-sm font-bold tabular-nums text-aki-green-400">{position}</span>
       <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-surface-1">
-        <Thumb product={product} size="56px" />
+        <ProductThumb product={product} size="56px" />
       </div>
       <div className="min-w-0 flex-[1_1_10rem]">
         <Link href={`/admin/produtos/${product.id}`} className="block truncate font-medium text-text hover:text-aki-green-400">
@@ -193,7 +185,7 @@ function Tile(props: ItemProps) {
         aria-label={`Arrastar ${product.name}`}
         className="relative aspect-square w-full cursor-grab touch-none bg-surface-1 active:cursor-grabbing disabled:cursor-default"
       >
-        <Thumb product={product} size="240px" />
+        <ProductThumb product={product} size="240px" />
         <span className="absolute left-2 top-2 rounded-lg bg-black/65 px-2 py-0.5 text-xs font-bold text-white tabular-nums">{position}</span>
         {product.status === 'draft' && (
           <span className="absolute right-2 top-2 rounded-lg bg-black/65 px-2 py-0.5 text-[11px] font-semibold text-white">Rascunho</span>
@@ -282,13 +274,7 @@ export function ProductOrderBoard({ products: serverItems, onReload, notify }: P
   }
 
   const searching = query.trim() !== '';
-  const visible = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('pt-BR');
-    if (!q) return items;
-    return items.filter((p) =>
-      [p.name, p.brand?.name, p.category?.name, p.isSeminovo ? 'seminovo' : null].some((v) => v?.toLocaleLowerCase('pt-BR').includes(q)),
-    );
-  }, [items, query]);
+  const visible = useMemo(() => items.filter((p) => matchesSearch(p, query)), [items, query]);
 
   const positionOf = useMemo(() => new Map(items.map((p, i) => [p.id, i + 1])), [items]);
   const nameOf = (id: string | number) => items.find((p) => p.id === id)?.name ?? 'produto';
@@ -461,7 +447,7 @@ export function ProductOrderBoard({ products: serverItems, onReload, notify }: P
             <div className="flex cursor-grabbing items-center gap-3 rounded-2xl border border-aki-green-500 bg-surface-2 p-2.5 shadow-[0_20px_45px_rgba(0,0,0,0.45)]">
               <GripVertical size={18} className="text-aki-green-400" />
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-surface-1">
-                <Thumb product={active} size="56px" />
+                <ProductThumb product={active} size="56px" />
               </div>
               <p className="min-w-0 truncate text-sm font-semibold text-text">{active.name}</p>
             </div>
