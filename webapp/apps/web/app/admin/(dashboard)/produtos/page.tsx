@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Download } from 'lucide-react';
 import { PageHeader } from '../../../../components/admin/PageHeader';
 import { ProductOrderBoard } from '../../../../components/admin/ProductOrderBoard';
 import { useToast } from '../../../../components/admin/useToast';
 import { buttonStyles } from '../../../../components/ui/button-styles';
 import { errorMessages } from '../../../../lib/api-errors';
 import { products } from '../../../../lib/api';
+import { downloadCatalogCsv } from '../../../../lib/catalog-csv';
 import type { Product } from '../../../../lib/types';
 
 export default function ProdutosAdminPage() {
@@ -48,9 +50,24 @@ export default function ProdutosAdminPage() {
         title="Produtos"
         description="Cadastre, edite e arraste para escolher a ordem da vitrine."
         action={
-          <Link href="/admin/produtos/novo" className={buttonStyles('primary', 'sm')}>
-            Novo produto
-          </Link>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (!items) return;
+                downloadCatalogCsv(items);
+                show(items.length === 1 ? '1 produto exportado.' : `${items.length} produtos exportados.`);
+              }}
+              disabled={!items?.length}
+              className={buttonStyles('secondary', 'sm')}
+            >
+              <Download size={16} aria-hidden />
+              Exportar CSV
+            </button>
+            <Link href="/admin/produtos/novo" className={buttonStyles('primary', 'sm')}>
+              Novo produto
+            </Link>
+          </div>
         }
       />
 
