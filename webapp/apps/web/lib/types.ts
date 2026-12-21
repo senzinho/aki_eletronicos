@@ -45,7 +45,9 @@ export interface Product {
   priceFrom: string | null;
   priceTo: string;
   pricePix: string | null;
-  /** Admin only (the public API leaves it out); null = not informed. */
+  /** Admin only (the public API leaves it out). */
+  sku?: string | null;
+  /** Admin only; null = not informed. */
   stock?: number | null;
   installmentMax: number | null;
   installmentInterestFree: boolean;

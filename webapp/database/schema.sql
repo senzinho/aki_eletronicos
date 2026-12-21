@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS products (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(160) NOT NULL,
     slug VARCHAR(180) NOT NULL UNIQUE,
+    sku VARCHAR(40) NULL,
     subtitle VARCHAR(200) NULL,
     description TEXT NULL,
     brand_id INT UNSIGNED NULL,
@@ -101,7 +102,8 @@ CREATE TABLE IF NOT EXISTS products (
     CONSTRAINT fk_products_brand FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE SET NULL,
     CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
     INDEX idx_products_status (status),
-    INDEX idx_products_featured (is_featured)
+    INDEX idx_products_featured (is_featured),
+    UNIQUE KEY uq_products_sku (sku)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------------------------------------------------------------

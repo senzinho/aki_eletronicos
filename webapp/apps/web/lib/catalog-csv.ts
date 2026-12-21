@@ -7,9 +7,6 @@ const DETAILS_MAX = 200;
 
 const oneLine = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
 
-/** The site has no SKU: the product id gives a code that stays the same between exports. */
-const sku = (id: number) => `AKI-${String(id).padStart(4, '0')}`;
-
 /** Subtitle, or else the start of the description; pre-owned items are always marked. */
 function details(p: Product): string {
   let text = oneLine(p.subtitle) || oneLine(p.description);
@@ -26,7 +23,7 @@ const cell = (value: string) => (/[;"\r\n]/.test(value) ? `"${value.replace(/"/g
  */
 export function buildCatalogCsv(products: Product[], siteUrl: string): string {
   const rows = products.map((p) => [
-    sku(p.id),
+    p.sku ?? '',
     oneLine(p.name),
     oneLine(p.category?.name),
     // The Pix price is the one typed in the admin; card prices are derived from it.

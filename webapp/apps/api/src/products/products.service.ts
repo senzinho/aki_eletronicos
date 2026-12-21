@@ -15,7 +15,12 @@ const PUBLIC_INCLUDE = {
 };
 
 /** Columns the storefront must not receive. */
-const PUBLIC_OMIT = { stock: true } as const;
+const PUBLIC_OMIT = { stock: true, sku: true } as const;
+
+/** Last automatic SKU number given out; kept so a deleted product's code isn't reused. */
+const SKU_COUNTER_KEY = 'sku_ultimo';
+
+const formatSku = (n: number) => String(n).padStart(3, '0');
 
 /** The manual order set by drag and drop; newest first breaks ties. */
 const MANUAL_ORDER: Prisma.ProductOrderByWithRelationInput[] = [{ ordering: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }];
@@ -29,6 +34,9 @@ const STALE_LIST_MESSAGE = 'A lista mudou desde que a página foi aberta. Recarr
 function asBadRequest(err: unknown): never {
   if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
     throw new BadRequestException('Marca ou categoria não encontrada. Recarregue a página.');
+  }
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+    throw new ConflictException('Outro produto foi salvo ao mesmo tempo. Tente salvar de novo.');
   }
   throw err;
 }
@@ -161,6 +169,31 @@ export class ProductsService {
     return slug;
   }
 
+  private async assertSkuFree(sku: string, ignoreId?: number) {
+    const other = await this.prisma.product.findFirst({
+      where: { sku, ...(ignoreId ? { id: { not: ignoreId } } : {}) },
+      select: { name: true },
+    });
+    if (other) throw new BadRequestException(`SKU “${sku}” já é usado por “${other.name}”.`);
+  }
+
+  /** The next sequential number that no product is using. */
+  private async nextSkuNumber(): Promise<number> {
+    const counter = await this.prisma.siteSetting.findUnique({ where: { settingKey: SKU_COUNTER_KEY } });
+    let n = Number(counter?.settingValue) || 0;
+    do n += 1;
+    while (await this.prisma.product.findFirst({ where: { sku: formatSku(n) }, select: { id: true } }));
+    return n;
+  }
+
+  private async saveSkuCounter(n: number) {
+    await this.prisma.siteSetting.upsert({
+      where: { settingKey: SKU_COUNTER_KEY },
+      update: { settingValue: String(n) },
+      create: { settingKey: SKU_COUNTER_KEY, settingValue: String(n) },
+    });
+  }
+
   private async requireProduct(id: number) {
     const existing = await this.prisma.product.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Produto não encontrado.');
@@ -170,10 +203,16 @@ export class ProductsService {
   async create(dto: CreateProductDto) {
     const slug = await this.uniqueSlug(dto.name);
     const { _min } = await this.prisma.product.aggregate({ _min: { ordering: true } });
+    const typed = dto.sku?.trim();
+    if (typed) await this.assertSkuFree(typed);
+    const generated = typed ? undefined : await this.nextSkuNumber();
+    const sku = typed || formatSku(generated!);
     try {
-      return await this.prisma.product.create({
-        data: { ...dto, slug, ordering: orderingForNewItem(_min.ordering) } as Prisma.ProductUncheckedCreateInput,
+      const created = await this.prisma.product.create({
+        data: { ...dto, sku, slug, ordering: orderingForNewItem(_min.ordering) } as Prisma.ProductUncheckedCreateInput,
       });
+      if (generated) await this.saveSkuCounter(generated);
+      return created;
     } catch (err) {
       asBadRequest(err);
     }
@@ -190,8 +229,21 @@ export class ProductsService {
     if (dto.name && dto.name !== existing.name) {
       data.slug = await this.uniqueSlug(dto.name, id);
     }
+    // An empty SKU keeps the current one; a product without any gets the next number.
+    const typed = dto.sku?.trim();
+    let generated: number | undefined;
+    delete data.sku;
+    if (typed) {
+      if (typed !== existing.sku) await this.assertSkuFree(typed, id);
+      data.sku = typed;
+    } else if (!existing.sku) {
+      generated = await this.nextSkuNumber();
+      data.sku = formatSku(generated);
+    }
     try {
-      return await this.prisma.product.update({ where: { id }, data });
+      const updated = await this.prisma.product.update({ where: { id }, data });
+      if (generated) await this.saveSkuCounter(generated);
+      return updated;
     } catch (err) {
       asBadRequest(err);
     }

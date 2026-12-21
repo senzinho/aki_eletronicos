@@ -26,6 +26,12 @@ export class CreateProductDto {
   @MaxLength(PRODUCT_LIMITS.name, { message: maxLengthMessage('Nome', PRODUCT_LIMITS.name) })
   name!: string;
 
+  /** Product code. Left empty, the next number (001, 002, …) is assigned. Only the admin sees it. */
+  @IsOptional()
+  @IsString({ message: 'SKU inválido.' })
+  @MaxLength(PRODUCT_LIMITS.sku, { message: maxLengthMessage('SKU', PRODUCT_LIMITS.sku) })
+  sku?: string | null;
+
   @IsOptional()
   @IsString()
   @MaxLength(PRODUCT_LIMITS.subtitle, { message: maxLengthMessage('Subtítulo', PRODUCT_LIMITS.subtitle) })

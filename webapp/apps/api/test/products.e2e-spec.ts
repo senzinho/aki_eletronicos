@@ -60,6 +60,34 @@ describe('Products (e2e)', () => {
     await api().delete('/products/1/main-image').expect(401);
   });
 
+  describe('SKU', () => {
+    const skuOf = async (id: number) => (await detail(id)).sku as string;
+
+    it('is sequential, keeps a typed one and never reuses a number', async () => {
+      const first = await createProduct({ name: 'Sku um' });
+      const second = await createProduct({ name: 'Sku dois', sku: '' });
+      expect(await skuOf(first.id)).toMatch(/^\d{3,}$/);
+      expect(Number(await skuOf(second.id))).toBe(Number(await skuOf(first.id)) + 1);
+
+      const last = Number(await skuOf(second.id));
+      await authed.delete(`/products/${second.id}`).expect(200);
+      const third = await createProduct({ name: 'Sku três' });
+      expect(Number(await skuOf(third.id))).toBe(last + 1);
+
+      await authed.patch(`/products/${third.id}`).send({ sku: ' IPH-15 ' }).expect(200);
+      await authed.patch(`/products/${third.id}`).send({ sku: null, name: 'Sku três editado' }).expect(200);
+      expect(await skuOf(third.id)).toBe('IPH-15');
+    });
+
+    it('refuses a SKU already in use and hides it from the storefront', async () => {
+      const p = await createProduct({ name: 'Dono do código', sku: 'UNICO-1' });
+      const res = await authed.post('/products').send({ name: 'x', priceTo: 1, sku: 'UNICO-1' }).expect(400);
+      expect(res.body.message).toBe('SKU “UNICO-1” já é usado por “Dono do código”.');
+      const page = (await api().get(`/products/${p.slug}`).expect(200)).body;
+      expect(page.product).not.toHaveProperty('sku');
+    });
+  });
+
   describe('estoque', () => {
     it('is saved, shown to the admin only and can be cleared', async () => {
       const p = await createProduct({ name: 'Com estoque', stock: 0 });

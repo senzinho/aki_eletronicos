@@ -102,7 +102,7 @@ export function ExportProductsModal({ open, onClose, products, onExport }: Expor
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-sm text-text">{p.name}</span>
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
-                    {[p.category?.name, formatPrice(p.pricePix ?? p.priceTo)].filter(Boolean).join(' · ')}
+                    {[p.sku && `SKU ${p.sku}`, p.category?.name, formatPrice(p.pricePix ?? p.priceTo)].filter(Boolean).join(' · ')}
                     {p.isSeminovo && <Badge tone="warning">Seminovo</Badge>}
                     {p.status === 'draft' && <Badge tone="neutral">Rascunho</Badge>}
                   </span>

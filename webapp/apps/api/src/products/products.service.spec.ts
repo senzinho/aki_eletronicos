@@ -22,6 +22,10 @@ function makePrisma() {
       delete: vi.fn((args) => args),
     },
     $transaction: vi.fn(async (ops: unknown[]) => ops),
+    siteSetting: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      upsert: vi.fn(),
+    },
   };
 }
 
@@ -42,8 +46,16 @@ describe('ProductsService', () => {
     });
   });
 
+  it('numbers a product without SKU after the last number given out', async () => {
+    prisma.product.aggregate.mockResolvedValue({ _min: { ordering: null } });
+    prisma.siteSetting.findUnique.mockResolvedValue({ settingKey: 'sku_ultimo', settingValue: '20' });
+    await service.create({ name: 'Cabo', priceTo: 10, sku: '  ' });
+    expect(prisma.product.create).toHaveBeenCalledWith({ data: expect.objectContaining({ sku: '021' }) });
+    expect(prisma.siteSetting.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: { settingValue: '21' } }));
+  });
+
   it('never changes the order on a normal update and does not NULL required columns', async () => {
-    prisma.product.findUnique.mockResolvedValue({ id: 1, name: 'Antigo' });
+    prisma.product.findUnique.mockResolvedValue({ id: 1, name: 'Antigo', sku: '007' });
     await service.update(1, { ordering: 7, priceTo: null as unknown as number, subtitle: null });
     expect(prisma.product.update).toHaveBeenCalledWith({ where: { id: 1 }, data: { subtitle: null } });
   });

@@ -61,8 +61,9 @@ const INSTRUCTIONS: ScreenReaderInstructions = {
 };
 
 function Meta({ product }: { product: Product }) {
+  const sku = product.sku ? `SKU ${product.sku}` : null;
   const stock = product.stock == null ? null : `Estoque: ${product.stock}`;
-  return <>{[product.brand?.name, product.category?.name, stock].filter(Boolean).join(' · ') || 'Sem marca/categoria'}</>;
+  return <>{[sku, product.brand?.name, product.category?.name, stock].filter(Boolean).join(' · ') || 'Sem marca/categoria'}</>;
 }
 
 interface ItemProps {

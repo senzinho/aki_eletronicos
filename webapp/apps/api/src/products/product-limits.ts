@@ -4,6 +4,7 @@
  */
 export const PRODUCT_LIMITS = {
   name: 160,
+  sku: 40,
   subtitle: 200,
   installmentNote: 160,
   badge: 40,

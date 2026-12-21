@@ -98,7 +98,7 @@ export function ProductForm({ brands, categories, product, onSubmit, submitLabel
   const errorFor = (field: Field) =>
     submitted || touched[field] || errors[field]?.startsWith('Passou') ? errors[field] : undefined;
 
-  const text = (field: 'name' | 'subtitle' | 'installmentNote' | 'badge' | 'seoTitle' | 'seoDescription') => ({
+  const text = (field: 'name' | 'sku' | 'subtitle' | 'installmentNote' | 'badge' | 'seoTitle' | 'seoDescription') => ({
     id: field,
     name: field,
     value: values[field],
@@ -257,20 +257,23 @@ export function ProductForm({ brands, categories, product, onSubmit, submitLabel
             </span>
           </span>
         </label>
-        <Input
-          id="stock"
-          name="stock"
-          label="Estoque (unidades)"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          hint="Opcional. Só aparece no painel e no CSV exportado."
-          value={values.stock}
-          error={errorFor('stock')}
-          aria-invalid={Boolean(errorFor('stock'))}
-          onChange={(e) => set('stock', e.target.value)}
-          onBlur={() => setTouched((t) => ({ ...t, stock: true }))}
-        />
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <Input {...text('sku')} label="SKU (código)" autoComplete="off" hint="Se vazio, o sistema usa o próximo número: 001, 002…" />
+          <Input
+            id="stock"
+            name="stock"
+            label="Estoque (unidades)"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            hint="Opcional. Só aparece no painel e no CSV."
+            value={values.stock}
+            error={errorFor('stock')}
+            aria-invalid={Boolean(errorFor('stock'))}
+            onChange={(e) => set('stock', e.target.value)}
+            onBlur={() => setTouched((t) => ({ ...t, stock: true }))}
+          />
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Select id="brandId" name="brandId" label="Marca" value={values.brandId} onChange={(e) => set('brandId', e.target.value)}>
             <option value="">—</option>

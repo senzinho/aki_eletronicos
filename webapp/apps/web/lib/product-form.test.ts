@@ -111,6 +111,12 @@ describe('toFormValues', () => {
 });
 
 describe('toPayload', () => {
+  it('sends a typed SKU trimmed and leaves an empty one for the API to number', () => {
+    expect(toPayload(filled({ sku: ' IPH-15 ' }), 'create')).toMatchObject({ sku: 'IPH-15' });
+    expect(JSON.parse(JSON.stringify(toPayload(filled(), 'create')))).not.toHaveProperty('sku');
+    expect(toPayload(filled(), 'update')).toMatchObject({ sku: null });
+  });
+
   it('sends the stock as a number, keeping zero, and clears it when emptied', () => {
     expect(toPayload(filled({ stock: '34' }), 'create')).toMatchObject({ stock: 34 });
     expect(toPayload(filled({ stock: '0' }), 'update')).toMatchObject({ stock: 0 });

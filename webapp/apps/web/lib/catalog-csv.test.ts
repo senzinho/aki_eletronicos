@@ -4,6 +4,7 @@ import type { Product } from './types';
 const product = (data: Partial<Product>) =>
   ({
     id: 1,
+    sku: '001',
     name: 'Protetor Facial FPS 50',
     slug: 'protetor-facial',
     subtitle: 'Pele oleosa · 50 g',
@@ -23,7 +24,7 @@ describe('exportação do catálogo', () => {
   it('segue o cabeçalho e o formato do modelo', () => {
     expect(lines([product({})])).toEqual([
       '\uFEFFsku;nome;categoria;preco;estoque;detalhes;visivel;link',
-      'AKI-0001;Protetor Facial FPS 50;Skincare;89,90;34;Pele oleosa · 50 g;sim;https://loja.exemplo/produto/protetor-facial',
+      '001;Protetor Facial FPS 50;Skincare;89,90;34;Pele oleosa · 50 g;sim;https://loja.exemplo/produto/protetor-facial',
       '',
     ]);
   });
@@ -36,9 +37,9 @@ describe('exportação do catálogo', () => {
 
   it('marca seminovo, esconde rascunho e usa priceTo sem preço Pix', () => {
     const [, row] = lines([
-      product({ id: 42, isSeminovo: true, status: 'draft', category: null, pricePix: null, priceTo: '1599.00', subtitle: null, stock: null }),
+      product({ sku: '042', isSeminovo: true, status: 'draft', category: null, pricePix: null, priceTo: '1599.00', subtitle: null, stock: null }),
     ]);
-    expect(row).toBe('AKI-0042;Protetor Facial FPS 50;;1599,00;;Seminovo;não;');
+    expect(row).toBe('042;Protetor Facial FPS 50;;1599,00;;Seminovo;não;');
   });
 
   it('mantém o estoque zero', () => {

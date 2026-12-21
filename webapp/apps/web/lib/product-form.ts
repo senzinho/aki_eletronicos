@@ -4,6 +4,7 @@ import type { Product } from './types';
 /** Mirrors apps/api/src/products/product-limits.ts (the database column sizes). */
 export const PRODUCT_LIMITS = {
   name: 160,
+  sku: 40,
   subtitle: 200,
   installmentNote: 160,
   badge: 40,
@@ -16,6 +17,8 @@ const MAX_PRICE = 99_999_999.99;
 
 export interface ProductFormValues {
   name: string;
+  /** product code; empty = the API assigns the next number */
+  sku: string;
   subtitle: string;
   description: string;
   brandId: string;
@@ -67,6 +70,7 @@ export function formatMoneyInput(value: string | number | null | undefined): str
 export function toFormValues(product?: Product): ProductFormValues {
   return {
     name: product?.name ?? '',
+    sku: product?.sku ?? '',
     subtitle: product?.subtitle ?? '',
     description: product?.description ?? '',
     brandId: product?.brandId ? String(product.brandId) : '',
@@ -86,7 +90,7 @@ export function toFormValues(product?: Product): ProductFormValues {
   };
 }
 
-const LIMITED_FIELDS = ['name', 'subtitle', 'installmentNote', 'badge', 'seoTitle', 'seoDescription'] as const;
+const LIMITED_FIELDS = ['name', 'sku', 'subtitle', 'installmentNote', 'badge', 'seoTitle', 'seoDescription'] as const;
 
 export function validateProduct(v: ProductFormValues): ProductFieldErrors {
   const errors: ProductFieldErrors = {};
@@ -142,6 +146,7 @@ export function toPayload(v: ProductFormValues, mode: 'create' | 'update'): Reco
 
   return {
     name: v.name.trim(),
+    sku: text(v.sku),
     subtitle: text(v.subtitle),
     description: text(v.description),
     brandId: id(v.brandId),

@@ -61,6 +61,7 @@ model Product {
   id                       Int             @id @default(autoincrement())
   name                     String          @db.VarChar(160)
   slug                     String          @unique @db.VarChar(180)
+  sku                      String?         @unique @db.VarChar(40)
   subtitle                 String?         @db.VarChar(200)
   description              String?         @db.Text
   brandId                  Int?            @map("brand_id")
